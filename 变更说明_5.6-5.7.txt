@@ -1,0 +1,50 @@
+万象虎改动部分 5.7  变更说明（相对 5.6）
+====================================================
+
+本版在 5.6 基础上替换 2 个文件，其余文件与 5.6 完全相同（逐字节一致）。
+绝对路径、备份文件（.orig/.bak）均未入包。
+
+[替换条目]
+lua/switch_translator.lua    14,326 -> 约 17,000 B   注释治理 + 两处副作用修正
+  · 结构重排（逻辑零改动，剥离注释后与 5.6 版 diff 仅为函数顺序与前向声明）：
+      顶部「30秒入口」管道图与三条硬约束 → 「设计决策记录」→「注释方法论」
+      正文分 ⓪基础手段 / ①sources 声明区 / ②调度入口 / ③执行器 / ④仪式区
+      末尾新增「待办」表（T1、T2）与历史问题 A/B/C/D 索引
+  · 修正 D-1：comment 拼接在 tag 为空时不再留尾随空格
+      原 `cand.comment .. " " .. source.tag`，五个源 tag 全为 ""，
+      空注释时产出 " "（一个空格）。下游 super_comment_preedit 按空白切分后
+      不可见，但属脏数据。改后实测：sentence 候选原码注释
+      `am,￣q-0 -ot,￣s0 jx,-y￣x` 完整保留，零条尾随空格。
+  · 删除 D-2：`nc.preedit = cand.preedit or nc.preedit`
+      插桩实测三源子候选 preedit 分别为 am / jxyx / "amq ot jxy"，
+      但移除该行后 tiger 与 wanxiang_pro 的 preedit 显示逐字节一致
+      （[am⁴ am⁴ am⁴]、[jx yx am⁴]、[nih ao] 均不变）。
+      原因：preedit 由 super_comment_preedit 依 comment/context 重建，
+      不读候选的 preedit 字段。该行为无效，删除并留勘误。
+  · 勘误过时注释：原「由 switch_filter 沉底等外部手段补充」——沉底只存在于
+      已回退的 1125 版；现 708 版只做 comment 清洗与单码 completion 隐藏。
+
+lua/yin.lua                  1,756 -> 1,756 B      两处修正 + 状态标注
+  · Candidate("pinyin", seg.start, ...) -> seg._start
+      （switch_translator 统一用 seg._start 全串绝对偏移）
+  · Candidate 第 5 个参数是 comment，原为 `1000000 - index`（数字会被转成
+      文本 "999999" 显示在注释里），改为 ""，实际注释随后由下一行覆盖为
+      "原注释🎼"
+  · 文件头增加状态说明：该文件未被任何 schema 引用（孤儿文件），
+      wanxiang_pro 的拼音由原生 script_translator 提供。
+      换句话说：本文件当前不参与运行，改它是清理，不影响你的输入体验。
+
+[验证]
+- 回归（librime 1.11.2 + librime-lua master + Lua 5.4）：
+    j / jxyx / jxyxam00 / am00am00am00 / am00'qot / amqotjxy / 拼音方案 nihao
+    / am00{F1}
+  全部与原行为一致；压力 12/20/40 码、4 种开关组合、双方案互切，
+  单次输入 ≤ 90ms，无报错。
+- 真机未验证（preedit 渲染与手势仍待手机确认）。
+
+[明确不动的部分]
+- yin 源排除 wanxiang_pro、sentence 上限 50/1：双通道设计，非 bug。
+- sentence 的 check_input 拦截：问题A 的补丁，C++ 回溯不可中断前删不得。
+- quality = priority - index：待办 T2，未决。
+- char_word 与 wx_english 同权重 300：待办 T1，未决。
+- 给 iter() 加迭代计数器：已试过并推翻（卡死在 C++ 回溯内部）。

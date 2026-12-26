@@ -1,0 +1,197 @@
+__include: wanxiang_pro.schema.yaml:/
+
+schema:
+  schema_id: tiger
+  name: 万象虎
+  dependencies:
+    - tiger_en
+    - tiger_lookup 
+    - tigress
+
+switches:
+  - name: prediction
+    states: [ 预测关, 预测开 ]
+    reset: 1
+  - name: english_word   #中英单词
+    states: [ 中, 英 ]
+  - name: chaifen        #拆分滤镜
+    states: [ 隐, 拆 ]   
+  - name: pinyin         #拼音滤镜
+    states: [ 字, pīn ]
+  - name: charset_filter  #常用字滤镜
+    states: [ 全, 常 ]
+    reset: 1
+  - name: sentence
+    states: [ 关, 虎句 ]
+    reset: 1   
+  - name: word
+    states: [ 关, 虎词 ]
+    reset: 1   
+  - name: char
+    states: [ 关, 虎单 ]
+    reset: 1
+  - name: yin
+    states: [ 关, 音码 ]
+  - name: completion
+    states: [ 关, 提示 ]
+  - name: super_tips
+    states: [ off, tips ]
+  - options: [ chongma_on, chongma_off, tishi_off]
+    states: [ 重码开, 重码关, 提示关]
+    reset: 2
+  - name: tone_display
+    states: [ 关, 句pīn ] 
+  - options: [ comment_off, fuzhu_hint]  #拼音辅助码滤镜
+    states: [ 注关, 辅开]
+  - name: chaifen_switch               #开启后在候选的注释里面实时显示辅助码的拆分提醒优先级高于普通辅助提醒，不开启则采用系统配置，快捷键配套ctrl+c,影响的是comment_format，归属：super_comment.lua
+    states: [ 拆分关, 拆分开 ]
+  - name: ascii_punct    #中英标点
+    states: [ ¥, $ ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - options: [ s2s, s2t, s2hk, s2tw ]
+    states: [ 简体, 通繁, 港繁, 臺繁 ]
+  - name: emoji
+    states: [ 🙃, 😄 ]
+  - name: udpf_switch
+    states: [ 关, U编]
+  - name: chinese_english
+    states: [ 关, 翻译 ]
+
+translator:
+  dictionary: tiger
+  prism: wxh
+  enable_user_dict: false # 是否开启自动调频
+  enable_completion: false
+  initial_quality: 99
+
+# 拼音混输
+yin_engine:
+  dictionary: wanxiang_pro
+
+# 虎码造词使用
+user_dict_set:
+  dictionary: tiger
+  prism: wxh
+  initial_quality: 0
+  enable_completion: false
+  enable_sentence: false
+  core_word_length: 4          # >0 启用，按段学词 + 相邻段拼接
+  max_word_length: 7           # >0 启用，过长短语不记整词，只加元素权重
+  spelling_hints: 50
+  comment_format:
+  enable_user_dict: true
+  user_dict: custom_phrase/zaoci
+  db_class: tabledb
+
+add_user_dict:
+  user_dict: custom_phrase/zaoci
+
+# 虎码、英文混合词汇
+tiger_en:
+  dictionary: tiger_en
+  db_class: stabledb
+  enable_completion: false
+  enable_sentence: false
+  initial_quality: 2
+  comment_format:
+    - xform/^.+$//
+
+custom_phrase:
+  dictionary: ""
+  user_dict: ""
+chengyu:
+  dictionary: ""
+  user_dict: ""
+wanxiang_english:
+  dictionary: ""
+  user_dict: ""
+wanxiang_mixedcode:
+  dictionary: ""
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA7890;*/\[]
+  # initials 定义仅作为始码的按键，排除 ` 让单个的 ` 可以直接上屏
+  initials: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA;\[]
+  delimiter: " '"     
+  #第一位<空格>是拼音之间的分隔符；第二位<'>表示可以手动输入单引号来分割拼音。
+  auto_select: true
+  auto_select_pattern: ^;\w+ #自动上屏规则  对 [;] 引导的编码实行候选唯一自动上屏
+  algebra:
+
+
+  
+    # ==========================================
+    # 第一阶段：方案2（大写）生成
+    # ==========================================
+    - derive/^(.*)$/S2@$1/
+    
+    # 1. 方案2专属：遇到减号 - 直接截断后面的所有内容
+    - xform/^(S2@[^-]*)-.*$/$1/
+    
+    # ==========================================
+    # 第二阶段：全局暴力清洗（核心修复！）
+    # ==========================================
+    # 此时减号已经完成了截断任务，接下来我们把所有的 ￣ 和 - 彻底删掉！
+    # 这样既避开了正则引擎崩溃的Bug，又让后面的提取变得极其简单。
+    - xform/￣//
+    - xform/-//
+    
+    # 此时，S2@am,-￣00 变成了 S2@am,
+    # am,-￣00 变成了纯净的 am,00
+    # ￣q' 变成了纯净的 q'
+    
+    # ==========================================
+    # 第三阶段：方案2（大写）收尾
+    # ==========================================
+    # 2. 清理残留的逗号和数字0（执行两次以防万一）
+    - xform/^(S2@.*),(.*)$/$1$2/
+    - xform/^(S2@.*),(.*)$/$1$2/
+    - xform/^(S2@.*)0(.*)$/$1$2/
+    - xform/^(S2@.*)0(.*)$/$1$2/
+    
+    # 3. 转为大写
+    - xform/^S2@([a-z0-9']+)$/\U$1/
+    
+    # 4. 兜底：删掉没能成功转化的无效 S2 编码
+    - xform/^S2@.*$//
+
+    # ==========================================
+    # 第四阶段：方案1（小写）生成
+    # ==========================================
+    # 此时剩下的都是纯净的字母数字，如 am,00 或 q'
+    
+    # 5. 提取双拼（前2码，例如 am,00 提取出 am）
+    - derive/^([a-z0-9])([a-z0-9]),([a-z0-9])([a-z0-9])$/$1$2/
+    
+    # 6. 提取双拼+1码辅码（前3码，例如 am,00 提取出 am0）
+    - derive/^([a-z0-9])([a-z0-9]),([a-z0-9])([a-z0-9])$/$1$2$3/
+    
+    # 7. 终结全码，把逗号替换为 /（例如 am,00 变成 am00/）
+    - xform|^([a-z0-9])([a-z0-9]),([a-z0-9])([a-z0-9])$|$1$2$3$4/|
+
+
+
+
+
+      
+# 虎单、虎词
+char_word:
+  dictionary: tigress
+  user_dict: custom_phrase/user
+  db_class: stabledb
+  enable_completion: false # 补全提示
+  enable_sentence: false   
+  initial_quality: 9999
+  user_dict_initial_quality: -2
+  dictionary_initial_quality: 2
+  four_auto_commit: true   # 4码唯一自动上屏
+  four_auto_clear: false   # 4码空码自动清屏
+  five_commit_four: true   # 5码顶屏
+  
+enum:
+  chaifen: all     # 2种选择， char|all 只显示单字拆分|完全拆分
+  jianci: 1230    # 2种选择， 1230|1234 四字以上造词规则：取前3字+末字首码|取前4字首码
+# 覆盖上游 wanxiang_pro.schema.yaml 的默认热键（F1 手机软键盘按不到）
+force_upper_aux:
+  hotkey: "Tab"
