@@ -19,8 +19,9 @@ jobs:
 
       - name: 拉上游 18.4.2
         run: |
-          git clone --quiet https://github.com/amzxyz/rime-wanxiang.git up
-          git -C up checkout -q f74f44995e97e45a45ccdfff8f0004b71ddc4c39
+          git init -q up
+          git -C up fetch -q --depth 1 https://github.com/amzxyz/rime-wanxiang.git f74f44995e97e45a45ccdfff8f0004b71ddc4c39
+          git -C up checkout -q FETCH_HEAD
           echo "上游版本: $(cat up/version.txt)"
 
       - name: 合成
