@@ -44,14 +44,14 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           [ -z "$VER" ] && VER="dev-$(date +%Y%m%d)"
           echo "VER=$VER" >> $GITHUB_ENV
-          cd out && zip -rq "../万象虎_full_${VER}.zip" . -x "*.DS_Store"
-          ls -lh ../万象虎_full_${VER}.zip
+          cd out && zip -rq "../wanxianghu_full_${VER}.zip" . -x "*.DS_Store"
+          ls -lh ../wanxianghu_full_${VER}.zip
 
       - name: 发布到 Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: 万象虎_full_*.zip
+          files: wanxianghu_full_*.zip
           body: |
             完整方案包 = 上游 rime-wanxiang 的 wanxiang-tiger-fuzhu 分支（18.4.2）+ 本仓库补丁层。
             解压直接部署，无需再合并。
@@ -59,6 +59,6 @@ jobs:
       - name: 保留构建产物 14 天
         uses: actions/upload-artifact@v4
         with:
-          name: 万象虎_full_${{ env.VER }}
-          path: 万象虎_full_*.zip
+          name: wanxianghu_full_${{ env.VER }}
+          path: wanxianghu_full_*.zip
           retention-days: 14
