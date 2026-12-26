@@ -29,7 +29,7 @@ jobs:
           mkdir -p out
           cp -a up/. out/
           rm -rf out/.git
-          rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='*.zip' patch/ out/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='wanxianghu_full_*.zip' patch/ out/
           echo "合成后文件数: $(find out -type f | wc -l)"
 
       - name: 体检
