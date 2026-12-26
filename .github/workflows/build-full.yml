@@ -1,77 +1,61 @@
-name: 合成完整方案包
+name: 合成完整包
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
 
-env:
-  UPSTREAM_REPO: https://github.com/amzxyz/rime-wanxiang.git
-  UPSTREAM_BRANCH: wanxiang-tiger-fuzhu
-  UPSTREAM_REF: ''        # 留空=取分支最新；填 tag/commit 则锁定该版本
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出覆盖层
+      - name: 取本仓库（补丁层）
         uses: actions/checkout@v4
         with:
-          path: overlay
+          path: patch
 
-      - name: 拉取上游
+      - name: 拉上游 18.4.2
         run: |
-          if [ -n "$UPSTREAM_REF" ]; then
-            git clone --depth 1 -b "$UPSTREAM_REF" "$UPSTREAM_REPO" upstream
-          else
-            git clone --depth 1 -b "$UPSTREAM_BRANCH" "$UPSTREAM_REPO" upstream
-          fi
-          echo "上游 HEAD: $(git -C upstream rev-parse --short HEAD)"
-          cat upstream/version.txt 2>/dev/null || true
+          git clone --quiet https://github.com/amzxyz/rime-wanxiang.git up
+          git -C up checkout -q f74f44995e97e45a45ccdfff8f0004b71ddc4c39
+          echo "上游版本: $(cat up/version.txt)"
 
       - name: 合成
         run: |
           mkdir -p out
-          cp -a upstream/. out/
-          rm -rf out/.git out/.github out/AGENTS.md
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='工具' \
-            --exclude='*.zip' \
-            --exclude='*.md' \
-            --exclude='变更说明*' \
-            overlay/ out/
-          echo "--- 合成后文件数: $(find out -type f | wc -l)"
+          cp -a up/. out/
+          rm -rf out/.git
+          rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='*.zip' patch/ out/
+          echo "合成后文件数: $(find out -type f | wc -l)"
 
-      - name: 校验关键文件
+      - name: 体检
         run: |
-          for f in tiger.schema.yaml wanxiang_pro.custom.yaml default.yaml \
-                   wanxiang_pro.dict.yaml lua/wanxiang/force_upper_aux.lua; do
-            test -f "out/$f" || { echo "缺失 $f"; exit 1; }
+          for f in tiger.schema.yaml wanxiang_pro.custom.yaml default.yaml wanxiang_pro.dict.yaml lua/wanxiang/force_upper_aux.lua zuci/jichu.pro.dict.yaml; do
+            test -f "out/$f" || { echo "缺少 $f"; exit 1; }
           done
-          grep -q "switches" out/tiger.schema.yaml || { echo "tiger.schema 异常"; exit 1; }
+          grep -q "switches:" out/tiger.schema.yaml || { echo "tiger.schema.yaml 异常"; exit 1; }
           echo "关键文件齐全"
 
       - name: 打包
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          [ -z "$VER" ] && VER="dev-$(date +%Y%m%d%H%M)"
+          [ -z "$VER" ] && VER="dev-$(date +%Y%m%d)"
           echo "VER=$VER" >> $GITHUB_ENV
-          cd out && zip -rq "../万象虎-full-${VER}.zip" . -x "*.DS_Store"
+          cd out && zip -rq "../万象虎_full_${VER}.zip" . -x "*.DS_Store"
+          ls -lh ../万象虎_full_${VER}.zip
 
-      - name: 发布 Release
+      - name: 发布到 Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: 万象虎-full-*.zip
+          files: 万象虎_full_*.zip
           body: |
-            完整方案包 = 上游 `wanxiang-tiger-fuzhu` + 本仓库覆盖层。
-            下载后直接部署，无需再合并。
+            完整方案包 = 上游 rime-wanxiang 的 wanxiang-tiger-fuzhu 分支（18.4.2）+ 本仓库补丁层。
+            解压直接部署，无需再合并。
 
-      - name: 保存构建产物
+      - name: 保留构建产物 14 天
         uses: actions/upload-artifact@v4
         with:
-          name: 万象虎-full-${{ env.VER }}
-          path: 万象虎-full-*.zip
+          name: 万象虎_full_${{ env.VER }}
+          path: 万象虎_full_*.zip
           retention-days: 14
