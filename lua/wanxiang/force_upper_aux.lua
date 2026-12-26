@@ -110,8 +110,9 @@ function ForceUpperAux.func(key_event, env)
     if raw_in == "" or not raw_in:match("^[a-zA-Z0-9]") then return 2 end
 
     -- 拦截特殊模式
-    local is_special_mode = wanxiang.s2t_conversion and wanxiang.s2t_conversion(ctx)
-    if wanxiang.is_function_mode_active(ctx) or is_special_mode then return 2 end
+    -- 18.4.2 改名：is_function_mode_active → is_function_mode；s2t_conversion 并入 is_special_mode
+    local is_special_mode = wanxiang.is_special_mode and wanxiang.is_special_mode(ctx)
+    if (wanxiang.is_function_mode and wanxiang.is_function_mode(ctx)) or is_special_mode then return 2 end
 
     local current_key = key_event:repr()
 

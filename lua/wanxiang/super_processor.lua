@@ -1,14 +1,20 @@
 -- lua/super_processor.lua
 -- @amzxyz
--- https://github.com/amzxyz/rime_wanxiang
--- 全能按键处理器：整合 KP小键盘、字母选词、符号快打、超强分词、重复限制、退格限制、声调回退、以词定字
+-- https://github.com/amzxyz/rime-wanxiang
+-- 全能按键处理器：整合 KP小键盘、字母选词、符号快打、超强分词、重复限制、退格限制、声调回退
 -- 
 -- 用法: 在 schema.yaml 中 engine/processors 列表添加 - lua_processor@*super_processor
 
 local wanxiang = require("wanxiang/wanxiang")
 local M = {}
 
-local K_REJECT, K_ACCEPT, K_NOOP = 0, 1, 2
+-- [AuxBoundary] 仅面向严格两码一音节的双拼方案。
+-- 不将长码、九键或全拼的编码长度套用到这套规则中。
+local DOUBLE_PINYIN_TYPES = {
+    zrm=true, flypy=true, mspy=true, sogou=true, abc=true,
+    ziguang=true, pyjj=true, gbpy=true, wxsp=true,
+    ltsp=true, lxsq=true, dnsp=true, sdpy=true,
+}
 
 -- 1. 全局常量定义 (Constants)
 
@@ -28,7 +34,7 @@ local LETTER_SEL_MAP = {
 
 -- [QuickSymbol] 默认符号映射表
 local SYMBOL_DEFAULT = {
-    q="：", w="？", e="（", r="）", t="~", y="·", u="『", i="』", o="〖", p="〗",
+    q="：", w="？", e="（", r="）", t="	", y="·", u="『", i="』", o="〖", p="〗",
     a="！", s="……", d="、", f="“", g="”", h="‘", j="’", k="【", l="】",
     z="。", x="？", c="！", v="——", b="%", n="《", m="》"
 }
@@ -130,18 +136,55 @@ local function ulen(s)
     return #s
 end
 
+-- 初始化时编译并缓存 Rime recognizer 正则；热路径只执行已编译匹配。
+local function load_rime_regex_matchers(config, path)
+    local matchers, seen = {}, {}
+    local map = config and config:get_map(path)
+    if not map then return matchers end
+
+    local keys = map:keys()
+    if not keys then return matchers end
+
+    for i = 1, #keys do
+        local value = map:get_value(keys[i])
+        local regex = value and value.value
+        if type(regex) == "string" and regex ~= "" and not seen[regex] then
+            local matcher, err = wanxiang.compile_regex(regex)
+            if matcher then
+                seen[regex] = true
+                matchers[#matchers + 1] = matcher
+            else
+                log.error(
+                    "failed to compile recognizer pattern '"
+                    .. tostring(regex)
+                    .. "': "
+                    .. tostring(err)
+                )
+            end
+        end
+    end
+
+    return matchers
+end
+
 -- 检查数字后是否紧跟功能编码 (KpNumber 使用)
 local function is_function_code_after_digit(env, context, digit_char)
     if not context or not digit_char or digit_char == "" then return false end
-    local code = context.input or ""
-    local s = code .. digit_char
-    local pats = env.kp_func_patterns
-    if not pats then return false end
-    for _, pat in ipairs(pats) do
-        if s:match(pat) then return true end
+
+    -- digit_char 必为数字，因此这里传入 regex_matches() 的 input 保证非空。
+    local input = (context.input or "") .. digit_char
+    local matchers = env.kp_func_matchers
+    if not matchers then return false end
+
+    for _, matcher in ipairs(matchers) do
+        if wanxiang.regex_matches(matcher, input) then
+            return true
+        end
     end
+
     return false
 end
+
 
 -- 计算尾部重复字符数 (LimitRepeated 使用)
 local function tail_rep(s)
@@ -194,34 +237,41 @@ function M.init(env)
     local context = engine.context
 
     -- [1] 配置加载 (按功能模块分类)
-    
+
     env.enable_backspace_limit = true
     env.enable_seg_loop = true
     env.enable_tone_fallback = true
     env.enable_limit_repeated = true
     env.enable_predict_space = true
-    env.pending_predict_space = false
     env.max_repeat = 8
     env.max_segments = 40
-    env.sc_first_key = nil
-    env.sc_last_key = nil
     env.is_t9 = false
+    env.is_double_pinyin = false
+    env.even_code_pair_pattern = "^[a-z][a-z]$"
     if wanxiang.get_input_method_type then
         local im_type = wanxiang.get_input_method_type(env)
-        if im_type == "t9" then
-            env.is_t9 = true
+        env.is_t9 = im_type == "t9"
+        env.is_double_pinyin = DOUBLE_PINYIN_TYPES[im_type] == true
+        if im_type == "mspy" or im_type == "sogou" or im_type == "ziguang" then
+            -- 分号仅作为这三种双拼的韵母码（ing），不能作为声母码。
+            env.even_code_pair_pattern = "^[a-z][a-z;]$"
         end
     end
+    -- [AuxBoundary] 仅万象 Pro 默认启用偶数编码选词非贪婪消耗。
+    env.even_code_non_greedy = wanxiang.is_pro_scheme(env)
     if config then
         -- 基础开关加载
         local ok_bs, bs_val = pcall(function() return config:get_bool("super_processor/enable_backspace_limit") end)
         if ok_bs and bs_val ~= nil then env.enable_backspace_limit = bs_val end
-        
+
         local ok_seg, seg_val = pcall(function() return config:get_bool("super_processor/enable_seg_loop") end)
         if ok_seg and seg_val ~= nil then env.enable_seg_loop = seg_val end
 
         local ok_tf, tf_val = pcall(function() return config:get_bool("super_processor/enable_tone_fallback") end)
         if ok_tf and tf_val ~= nil then env.enable_tone_fallback = tf_val end
+
+        local ok_ec, ec_val = pcall(function() return config:get_bool("super_processor/even_code_non_greedy") end)
+        if ok_ec and ec_val ~= nil then env.even_code_non_greedy = env.even_code_non_greedy and ec_val end
 
         local ok_ps, ps_val = pcall(function() return config:get_bool("super_processor/enable_predict_space") end)
         if ok_ps and ps_val ~= nil then env.enable_predict_space = ps_val end
@@ -244,38 +294,6 @@ function M.init(env)
             end
         end
 
-        -- 以词定字配置加载（支持 false, "", "[,]", "bracketleft, bracketright"）
-        local has_new_config = false
-        local ok_sc_bool, sc_bool = pcall(function() return config:get_bool("super_processor/select_character") end)
-        local ok_sc_str, sc_str = pcall(function() return config:get_string("super_processor/select_character") end)
-
-        if ok_sc_bool and sc_bool == false then
-            env.sc_first_key, env.sc_last_key = nil, nil
-            has_new_config = true
-        elseif ok_sc_str and type(sc_str) == "string" then
-            local str_trim = sc_str:match("^%s*(.-)%s*$")
-            if str_trim == "" or str_trim:lower() == "false" then
-                env.sc_first_key, env.sc_last_key = nil, nil
-            else
-                -- 尝试使用逗号分割
-                local p1, p2 = str_trim:match("^(.-),(.-)$")
-                if p1 and p2 then
-                    env.sc_first_key = p1:match("^%s*(.-)%s*$")
-                    env.sc_last_key  = p2:match("^%s*(.-)%s*$")
-                elseif #str_trim >= 2 then
-                    -- 兜底兼容旧的 "[]" 无逗号写法
-                    env.sc_first_key = str_trim:sub(1,1)
-                    env.sc_last_key  = str_trim:sub(2,2)
-                end
-            end
-            has_new_config = true
-        end
-
-        if not has_new_config then
-            -- 兜底：只有在新配置完全缺失时，才去读旧配置
-            env.sc_first_key = config:get_string('key_binder/select_first_character')
-            env.sc_last_key = config:get_string('key_binder/select_last_character')
-        end
     end
 
     -- [BackspaceLimit]
@@ -286,14 +304,17 @@ function M.init(env)
     env.kp_page_size = config:get_int("menu/page_size") or 6
     local m = config:get_string("super_processor/kp_number_mode") or "select"
     env.kp_mode = (m == "auto" or m == "compose" or m == "select") and m or "select"
-    env.kp_func_patterns = wanxiang.load_regex_patterns(config, "recognizer/patterns")
+    env.kp_func_matchers = load_rime_regex_matchers(config, "recognizer/patterns")
 
     -- [LetterSelector] 字母选词状态位
     env.ls_active = false 
+    env.ls_schema_id = engine.schema.schema_id
+    env.ls_page_size = engine.schema.page_size
+    env.ls_select_keys = ("qwertyuiop"):sub(1, env.ls_page_size)
 
     -- [ToneFallback] 声调容错
     env.tone_state = "idle"
-    env.lookup_key = config:get_string('wanxiang_lookup/key') or '`'
+    env.lookup_key = config:get_string("wanxiang_lookup/key") or "`"
 
     -- [QuickSymbol] 符号快打
     env.qs_trigger = "^([a-z])/$"
@@ -328,17 +349,11 @@ function M.init(env)
 
     env.conn_update = context.update_notifier:connect(function(ctx)
         local input = ctx.input or ""
-        if env.pending_predict_space then
-            env.pending_predict_space = false
-            ctx:set_option("_dummy_predict_update", false)
-            ctx:clear()
-            env.engine:commit_text(" ")
-        end
         -- A. [ToneFallback] 执行声调压缩
         if env.enable_tone_fallback then
             local t_state = env.tone_state or "idle"
             env.tone_state = "idle" 
-            
+
             if t_state == "compress" and input ~= "" then
                 local caret = (ctx.caret_pos ~= nil) and ctx.caret_pos or #input
                 if caret < 0 then caret = 0 end
@@ -346,7 +361,7 @@ function M.init(env)
 
                 local left  = (caret > 0) and input:sub(1, caret) or ""
                 local left_new, changed = compress_runs_keep_last(left)
-                
+
                 if changed then
                     if caret > 0 then ctx:pop_input(caret) end
                     if #left_new > 0 then ctx:push_input(left_new) end
@@ -365,11 +380,36 @@ function M.init(env)
         env.seg_last_caret_pos = ctx.caret_pos
 
         -- C. [LetterSelector] 缓存激活状态
+        -- punct 仅在 /数字 命令中启用字母选词，避免宽 punct 正则下
+        -- /p!、/a' 等符号命令继续输入字母时被误当成候选选择键。
+        local was_active = env.ls_active
         env.ls_active = false
         if not ctx.composition:empty() then
             local s = ctx.composition:back()
-            if s and (s:has_tag("number") or s:has_tag("Ndate")) then
+            local numeric_symbol = s
+                and s:has_tag("punct")
+                and input:match("^/%d+$") ~= nil
+            local ndate_input = s
+                and s:has_tag("shijian")
+                and #input >= 2
+                and #input <= 9
+                and input:match("^N%d+$") ~= nil
+
+            if s and (s:has_tag("number") or ndate_input or numeric_symbol) then
                 env.ls_active = true
+            end
+        end
+
+        -- 仅在字母选词状态切换时更新原生选字键，退出时恢复。
+        if env.ls_active ~= was_active then
+            local schema = env.engine.schema
+            if schema.schema_id == env.ls_schema_id then
+                if env.ls_active then
+                    env.ls_default_select_keys = schema.select_keys
+                    schema.select_keys = env.ls_select_keys
+                elseif schema.select_keys == env.ls_select_keys then
+                    schema.select_keys = env.ls_default_select_keys
+                end
             end
         end
 
@@ -399,26 +439,16 @@ end
 local function handle_quick_symbol_intercept(key, env, ctx)
     local kc = key.keycode
     if kc < 0x20 or kc > 0x7E then return false end
-    
+
     local input = ctx.input or ""
     local next_input = input .. string.char(kc)
-    
+
     if execute_quick_symbol(env, ctx, next_input) then
         return true
     end
     return false
 end
 
--- [Predict Space] 联想空格接力起跑点
-local function handle_predict_space(key, env, ctx)
-    if not env.enable_predict_space then return false end
-    if (not ctx:is_composing() or ctx.input == "") and ctx:has_menu() then
-        env.pending_predict_space = true
-        ctx:set_option("_dummy_predict_update", true)
-        return true 
-    end
-    return false
-end
 -- [SuperSegmentation] 处理分词符 '
 local function handle_segmentation(key, env, ctx)
     if not env.enable_seg_loop then return false end
@@ -497,7 +527,7 @@ local function handle_segmentation(key, env, ctx)
 
     local m = #conf.all
     local k = tlen - 1
-    
+
     local function restore()
         ctx.input = (env.seg_base or head) .. md
         env.seg_core, env.seg_start_idx, env.seg_N, env.seg_base = nil, nil, nil, nil
@@ -522,7 +552,6 @@ local function handle_segmentation(key, env, ctx)
         return true
     end
 end
-
 -- [Backspace Limit] 退格限制
 local function handle_backspace(key, env, ctx)
     if not env.enable_backspace_limit then return false end
@@ -536,9 +565,10 @@ local function handle_backspace(key, env, ctx)
 
     local cur_len = ctx.input and #ctx.input or 0
     if env.bs_sequence then
-        if not wanxiang.is_mobile_device() then
+        -- 不是移动设备，并且不属于特殊桌面环境
+        if not wanxiang.is_mobile_device() and not wanxiang.is_special_desktop() then
             if env.bs_prev_len == 1 and cur_len == 0 then
-                return true 
+                return true
             end
         end
         env.bs_prev_len = cur_len
@@ -548,14 +578,13 @@ local function handle_backspace(key, env, ctx)
     env.bs_prev_len = cur_len
     return false
 end
-
 -- [Limit Repeated] 重复输入限制
 local function handle_limit_repeat(key, env, ctx)
     if not env.enable_limit_repeated then return false end
 
     local kc = key.keycode
     if not (kc >= 0x61 and kc <= 0x7A) then return false end
-    
+
     local cand = ctx:get_selected_candidate()
     local preedit = cand and (cand.preedit or cand:get_genuine().preedit) or ""
     local segs = 1
@@ -565,17 +594,80 @@ local function handle_limit_repeat(key, env, ctx)
     local input = ctx.input or ""
     local nxt = input .. ch
     local last, rep_n = tail_rep(nxt)
-    
+
     if last:match(INITIALS) and rep_n > env.max_repeat then
         prompt(ctx, " 〔已超最大重复声母〕")
         return true
     end
-    
+
     if segs >= env.max_segments then
         prompt(ctx, " 〔已超最大输入长度〕")
         return true
     end
     return false
+end
+
+-- [AuxBoundary] 偶数双拼黏连码逐字选词时，不多消耗后一字的编码。
+-- spans 核对音节数量，确认后插入已经配置的手动分隔符。
+local function even_code_boundary(env, ctx, cand)
+    if not env.even_code_non_greedy or not env.is_double_pinyin or not cand then return nil end
+    local input, sep = ctx.input or "", env.seg_manual_delim
+    if not sep or #sep ~= 1 or ctx.caret_pos ~= #input or ctx.composition:empty() then return nil end
+
+    local seg = ctx.composition:back()
+    if cand.start ~= seg.start or cand._end >= #input or cand.type == "completion" then return nil end
+
+    -- 允许段首有一个分隔符，不干预用户已有的内部音节边界。
+    local raw = input:sub(seg.start + 1)
+    local lead = raw:sub(1, 1) == sep and 1 or 0
+    local letters = raw:sub(lead + 1)
+    if #letters == 0 or #letters % 2 ~= 0 then return nil end
+    for i = 1, #letters, 2 do
+        if not letters:sub(i, i + 1):match(env.even_code_pair_pattern) then return nil end
+    end
+
+    local txt = cand.text or ""
+    local syllables = utf8.len(txt)
+    if not syllables or syllables == 0 or txt:match("[%w%p]") then return nil end
+    local spans = cand:spans()
+    if not spans or spans:count_between(cand.start, cand._end) ~= syllables then return nil end
+
+    local boundary = seg.start + lead + syllables * 2
+    if cand._end ~= boundary + 1 then return nil end
+    return boundary
+end
+
+-- 复用原选词操作，不重复触发确认。只有命中保护规则时改写 ctx.input。
+local function apply_even_code_protection(env, ctx, cand, confirm)
+    local boundary = even_code_boundary(env, ctx, cand)
+    if not boundary then return false end
+
+    local input, old_end = ctx.input, cand._end
+    cand._end = boundary
+    if not confirm() then
+        cand._end = old_end
+        return false
+    end
+    if ctx.input == input then
+        ctx.input = input:sub(1, boundary) .. env.seg_manual_delim .. input:sub(boundary + 1)
+    end
+    return true
+end
+
+-- only_protected 用于小键盘 select 模式：未命中时仍交给原生 selector。
+local function select_with_even_code_protection(env, ctx, seg, index, only_protected)
+    local cand = seg and seg:get_candidate_at(index)
+    if cand and apply_even_code_protection(env, ctx, cand, function() return ctx:select(index) end) then
+        return true
+    end
+    return not only_protected and ctx:select(index) or false
+end
+
+local function handle_even_code_space(key, env, ctx)
+    if key:shift() or key:ctrl() or key:alt() or key:super() or not ctx:has_menu() then return false end
+    local cand = ctx:get_selected_candidate()
+    return cand and apply_even_code_protection(env, ctx, cand,
+        function() return ctx:confirm_current_selection() end) or false
 end
 
 -- [Letter Selector] 字母选词
@@ -584,57 +676,22 @@ local function handle_letter_select(key, env, ctx)
     if key:ctrl() or key:alt() or key:super() then return false end
     local idx = LETTER_SEL_MAP[key.keycode]
     if not idx then return false end
-    
+
     if ctx.composition:empty() then return false end
     local seg = ctx.composition:back()
     if not seg or not seg.menu then return false end
-    
-    local count = seg.menu:prepare(9)
-    if idx < 1 or idx > count then return false end
-    
-    ctx:select(idx - 1)
+
+    local page_size = env.ls_page_size
+    if idx > page_size then return false end
+
+    local sel_index = seg.selected_index or 0
+    local page_start = math.floor(sel_index / page_size) * page_size
+    local count = seg.menu:prepare(page_start + idx)
+    local index = page_start + idx - 1
+    if index >= count then return false end
+
+    select_with_even_code_protection(env, ctx, seg, index)
     return true
-end
-
--- [Select Character] 以词定字逻辑 (New!)
-local function handle_select_character(key, env, ctx)
-    -- 1. 检查配置是否存在
-    if not (env.sc_first_key or env.sc_last_key) then return false end
-    
-    -- 2. 状态检查：必须在输入中或有候选菜单
-    if not (ctx:is_composing() or ctx:has_menu()) then return false end
-
-    -- 3. 键值与字符双重匹配（解决 Rime 返回 "bracketleft" 无法匹配 "[" 的问题）
-    local repr = key:repr()
-    local ch = ""
-    if key.keycode >= 0x20 and key.keycode <= 0x7E then
-        ch = string.char(key.keycode)
-    end
-
-    local is_first = (env.sc_first_key and (repr == env.sc_first_key or ch == env.sc_first_key))
-    local is_last  = (env.sc_last_key and (repr == env.sc_last_key or ch == env.sc_last_key))
-    if not (is_first or is_last) then return false end
-
-    -- 4. 获取当前选中的候选词或输入
-    local text = ctx.input
-    local cand = ctx:get_selected_candidate()
-    if cand then text = cand.text end
-
-    -- 5. 执行上屏
-    if utf8.len(text) > 1 then
-        if is_first then
-            -- 上屏第一个字 (sub: 1 到 第二个字偏移量-1)
-            env.engine:commit_text(text:sub(1, utf8.offset(text, 2) - 1))
-            ctx:clear()
-            return true -- Accepted
-        elseif is_last then
-            -- 上屏最后一个字 (sub: 最后一个字偏移量)
-            env.engine:commit_text(text:sub(utf8.offset(text, -1)))
-            ctx:clear()
-            return true -- Accepted
-        end
-    end
-    return false
 end
 
 -- [KpNumber & ToneFallback] 数字键综合逻辑
@@ -648,7 +705,7 @@ local function handle_number_logic(key, env, ctx)
     -- A. 小键盘不上屏处理
     if kp_num ~= nil then
         if key:ctrl() or key:alt() or key:super() or key:shift() then return false end
-        
+
         if env.enable_tone_fallback then
             env.tone_state = "skip"
         end
@@ -659,17 +716,35 @@ local function handle_number_logic(key, env, ctx)
         end
 
         if env.kp_mode == "select" then
+            -- 原生 selector 执行 KP 选词前，只有真正命中边界保护时才接管。
+            if ctx:has_menu() and kp_num >= 1 and kp_num <= env.kp_page_size then
+                local seg = ctx.composition:back()
+                local page_start = math.floor((seg.selected_index or 0) / env.kp_page_size)
+                    * env.kp_page_size
+                local index = page_start + kp_num - 1
+                if select_with_even_code_protection(env, ctx, seg, index, true) then
+                    return true
+                end
+            end
             return false
         end
 
         if env.kp_mode == "auto" then
             if env.kp_is_composing then
-                if ctx.push_input then ctx:push_input(ch) else ctx.input = input .. ch end
+                if ctx.push_input then
+                    ctx:push_input(ch)
+                else
+                    ctx.input = input .. ch
+                end
             else
-                env.engine:commit_text(ch)
+                return false
             end
-        else 
-            if ctx.push_input then ctx:push_input(ch) else ctx.input = input .. ch end
+        else
+            if ctx.push_input then
+                ctx:push_input(ch)
+            else
+                ctx.input = input .. ch
+            end
         end
         return true
     end
@@ -682,7 +757,7 @@ local function handle_number_logic(key, env, ctx)
 
     if digit_str then
         if key:ctrl() or key:alt() or key:super() then return false end
-        
+
         -- 只要是 T9 九键方案，数字键就是打字编码键，放行给底层
         if env.is_t9 then
             if env.enable_tone_fallback then
@@ -693,8 +768,8 @@ local function handle_number_logic(key, env, ctx)
 
         if env.enable_tone_fallback then
             local is_func_mode = false
-            if wanxiang.is_function_mode_active then
-                is_func_mode = wanxiang.is_function_mode_active(ctx)
+            if wanxiang.is_function_mode then
+                is_func_mode = wanxiang.is_function_mode(ctx)
             end
             local is_first_cand_has_eng = false
             local cand = ctx:get_selected_candidate()
@@ -704,7 +779,10 @@ local function handle_number_logic(key, env, ctx)
                 end
             end
 
-            if input:find(env.lookup_key, 1, true) or is_func_mode or is_first_cand_has_eng then
+            -- 前缀反查（wanxiang_reverse）保留声调回退；后置反查不回退。
+            local is_postfix_lookup = input:find(env.lookup_key, 1, true)
+                and not wanxiang.is_in_radical_mode(env)
+            if is_postfix_lookup or is_func_mode or is_first_cand_has_eng then
                 env.tone_state = "idle"
             else
                 env.tone_state = "compress"
@@ -734,7 +812,7 @@ local function handle_number_logic(key, env, ctx)
                         local sel_index = seg.selected_index or 0
                         local page_start = math.floor(sel_index / env.kp_page_size) * env.kp_page_size
                         local index = page_start + (d - 1)
-                        ctx:select(index)
+                        select_with_even_code_protection(env, ctx, seg, index)
                         return true
                     end
                 end
@@ -747,71 +825,60 @@ local function handle_number_logic(key, env, ctx)
             env.tone_state = "idle"
         end
     end
-    
+
     return false
 end
 -- 5. 主入口函数 (Main Logic Flow)
 function M.func(key, env)
-    collectgarbage("step", 2)
     local ctx = env.engine.context
-    
+
     -- 1. 优先处理按键释放
     if key:release() then 
         handle_backspace(key, env, ctx)
-        return K_NOOP 
+        return wanxiang.RIME_PROCESS_RESULTS.kNoop 
     end
 
     local kc = key.keycode
-
-    -- [Predict Space] 联想空格
-    if kc == 0x20 then
-        if handle_predict_space(key, env, ctx) then return K_ACCEPT end
+    if ctx.caret_pos == 0 and ctx.input == "" then
+        local seg = ctx.composition:back()
+        if seg and seg:has_tag("prediction") then
+            return wanxiang.handle_prediction_key(key, env, ctx, seg)
+        end
     end
 
-    if ctx.composition:empty() then
-        if kc == 0xff0d or kc == 0xff8d or kc == 0x20 then
-            _G.english_spacing_break = true
-        end
-        if kc == 0x5c or kc == 0x2f then
-            _G.force_sticky_code = true
-        end
+    -- [AuxBoundary] 空格确认时保护偶数编码边界，未命中则交还原生编辑器。
+    if kc == 0x20 and handle_even_code_space(key, env, ctx) then
+        return wanxiang.RIME_PROCESS_RESULTS.kAccepted
     end
 
     -- 2. QuickSymbol 拦截 (a-z + /)
     if handle_quick_symbol_intercept(key, env, ctx) then
-        return K_ACCEPT
+        return wanxiang.RIME_PROCESS_RESULTS.kAccepted
     end
 
     -- 3. Backspace 退格防止删除已上屏内容
     if kc == 0xFF08 then
-        if handle_backspace(key, env, ctx) then return K_ACCEPT end
+        if handle_backspace(key, env, ctx) then return wanxiang.RIME_PROCESS_RESULTS.kAccepted end
     end
 
-    -- 4. Select Character 以词定字 (New!)
-    -- 它的优先级很高，因为是针对当前候选的操作
-    -- 但必须在 Backspace 之后，防止误操作
-    if handle_select_character(key, env, ctx) then
-        return K_ACCEPT
-    end
-
-    -- 5. 分词符 ' [SuperSegmentation] 处理分词符 '
+    -- 4. 分词符 ' [SuperSegmentation] 处理分词符 '
     if kc == 0x27 then
-        if handle_segmentation(key, env, ctx) then return K_ACCEPT end
+        if handle_segmentation(key, env, ctx) then return wanxiang.RIME_PROCESS_RESULTS.kAccepted end
     end
 
-    -- 6. 字母键 (a-z)[Limit Repeated] 重复输入限制
+    -- 5. 字母键 (a-z)[Limit Repeated] 重复输入限制
     if kc >= 0x61 and kc <= 0x7A then
-        if handle_limit_repeat(key, env, ctx) then return K_ACCEPT end
+        if handle_limit_repeat(key, env, ctx) then return wanxiang.RIME_PROCESS_RESULTS.kAccepted end
     end
 
-    -- 7. (q-o + 特定 Tag)[Letter Selector] 字母选词
+    -- 6. (q-o + 特定 Tag)[Letter Selector] 字母选词
     if env.ls_active and (LETTER_SEL_MAP[kc] ~= nil) then
-        if handle_letter_select(key, env, ctx) then return K_ACCEPT end
+        if handle_letter_select(key, env, ctx) then return wanxiang.RIME_PROCESS_RESULTS.kAccepted end
     end
 
-    -- 8. 数字键 (小键盘 + 声调 + 选词)[KpNumber & ToneFallback] 数字键综合逻辑
+    -- 7. 数字键 (小键盘 + 声调 + 选词)[KpNumber & ToneFallback] 数字键综合逻辑
     if (kc >= 0xFFB0 and kc <= 0xFFB9) or (kc >= 0x30 and kc <= 0x39) then
-        if handle_number_logic(key, env, ctx) then return K_ACCEPT end
+        if handle_number_logic(key, env, ctx) then return wanxiang.RIME_PROCESS_RESULTS.kAccepted end
     else
         -- 非数字键，重置声调状态
         if env.enable_tone_fallback then
@@ -819,6 +886,6 @@ function M.func(key, env)
         end
     end
 
-    return K_NOOP
+    return wanxiang.RIME_PROCESS_RESULTS.kNoop
 end
 return M

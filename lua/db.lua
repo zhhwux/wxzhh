@@ -609,7 +609,7 @@ function merged_dict.func(input, env)
 
     local s = ctx.input:gsub("%s+", ""); if #s == 0 then for c in input:iter() do yield(c) end return end
     
-    local opt_p, opt_c, opt_e = ctx:get_option("pinyin"), ctx:get_option("completion"), ctx:get_option("english_word")
+    local opt_p, opt_c, opt_e = ctx:get_option("pinyin"), ctx:get_option("completion"), ctx:get_option("english")
     
     -- === 新增：读取重码替换开关状态 ===
     local chongma_off = ctx:get_option("chongma_off")

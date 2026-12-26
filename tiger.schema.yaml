@@ -9,54 +9,63 @@ schema:
     - tigress
 
 switches:
-  - name: prediction
-    states: [ 预测关, 预测开 ]
-    reset: 1
-  - name: english_word   #中英单词
-    states: [ 中, 英 ]
-  - name: chaifen        #拆分滤镜
-    states: [ 隐, 拆 ]   
-  - name: pinyin         #拼音滤镜
-    states: [ 字, pīn ]
-  - name: charset_filter  #常用字滤镜
-    states: [ 全, 常 ]
-    reset: 1
-  - name: sentence
-    states: [ 关, 虎句 ]
-    reset: 1   
-  - name: word
-    states: [ 关, 虎词 ]
-    reset: 1   
-  - name: char
-    states: [ 关, 虎单 ]
-    reset: 1
-  - name: yin
-    states: [ 关, 音码 ]
-  - name: completion
-    states: [ 关, 提示 ]
-  - name: super_tips
-    states: [ off, tips ]
-  - options: [ chongma_on, chongma_off, tishi_off]
-    states: [ 重码开, 重码关, 提示关]
-    reset: 2
-  - name: tone_display
-    states: [ 关, 句pīn ] 
-  - options: [ comment_off, fuzhu_hint]  #拼音辅助码滤镜
-    states: [ 注关, 辅开]
-  - name: chaifen_switch               #开启后在候选的注释里面实时显示辅助码的拆分提醒优先级高于普通辅助提醒，不开启则采用系统配置，快捷键配套ctrl+c,影响的是comment_format，归属：super_comment.lua
-    states: [ 拆分关, 拆分开 ]
-  - name: ascii_punct    #中英标点
+  - name: ascii_mode
+    states: [ 中文, 英文 ]
+  - name: ascii_punct
     states: [ ¥, $ ]
   - name: full_shape
     states: [ 半角, 全角 ]
-  - options: [ s2s, s2t, s2hk, s2tw ]
-    states: [ 简体, 通繁, 港繁, 臺繁 ]
   - name: emoji
     states: [ 🙃, 😄 ]
-  - name: udpf_switch
-    states: [ 关, U编]
+  - name: english_chinese
+    states: [ 翻译关, 英译中 ]
   - name: chinese_english
     states: [ 关, 翻译 ]
+  - name: chaifen_switch
+    states: [ 拆分关, 拆分开 ]
+  - name: charset_filter
+    states: [ 全, 常 ]
+    reset: 1
+  - name: super_tips
+    states: [ off, tips ]
+  - options: [ user_predict_off, user_predict_reorder, user_predict_post ]
+    states: [ 关闭预测, 上下文调频, 弹出预测 ]
+  - options: [ raw_input, tone_display, full_pinyin ]
+    states: [ 原编码, 有声调, 无声调 ]
+  - options: [ comment_off, fuzhu_hint ]
+    states: [ 注关, 辅开 ]
+  - options: [ s2s, s2t, s2hk, s2tw ]
+    states: [ 简体, 通繁, 港繁, 臺繁 ]
+  - name: char_priority
+    states: [ 词组先, 单字先 ]
+  - name: english
+    states: [ 英文关, 英文开 ]
+    reset: 0
+  - name: prediction
+    states: [ 预测关, 预测开 ]
+    reset: 1
+  - name: chaifen
+    states: [ 隐, 拆 ]
+  - name: pinyin
+    states: [ 字, pīn ]
+  - name: yin
+    states: [ 关, 音码 ]
+  - name: sentence
+    states: [ 关, 虎句 ]
+    reset: 1
+  - name: word
+    states: [ 关, 虎词 ]
+    reset: 1
+  - name: char
+    states: [ 关, 虎单 ]
+    reset: 1
+  - name: completion
+    states: [ 关, 提示 ]
+  - name: udpf_switch
+    states: [ 关, U编 ]
+  - options: [ chongma_on, chongma_off, tishi_off ]
+    states: [ 重码开, 重码关, 提示关 ]
+    reset: 2
 
 translator:
   dictionary: tiger
@@ -195,3 +204,8 @@ enum:
 # 覆盖上游 wanxiang_pro.schema.yaml 的默认热键（F1 手机软键盘按不到）
 force_upper_aux:
   hotkey: "Tab"
+
+# 遮蔽 18.4.2 新增的英文简码规则（虎码方案不需要，会把 5/6 个候选位让给 ni/nil/nip 这类英文）
+# 上游该规则 option 写死 true（无条件启用），这里改指一个不存在的开关名使其永不激活
+super_replacer:
+  rules/@4/option: _en_abbrev_off

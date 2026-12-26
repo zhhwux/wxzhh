@@ -1,23 +1,75 @@
 patch:
+  # ============================================================
+  # 1. 热键：候选凝固（上游默认 F1，手机软键盘按不到）
+  # ============================================================
   force_upper_aux/hotkey: "Tab"
+
+  # ============================================================
+  # 2. 双拼本体的输入规则（锚点在 wanxiang_algebra.yaml，18.x 仍在）
+  # ============================================================
   speller/algebra:
     __patch:
-      #- 模糊音                                  # 这里启用后，本文件末尾可配置具体条目
-      - wanxiang_algebra:/pro/小鹤双拼             # 可选输入方案名称：全拼、自然码, 自然龙, 小鹤双拼, 搜狗双拼, 微软双拼, 智能ABC, 紫光双拼, 国标双拼，龙三
-      - wanxiang_algebra:/pro/直接辅助            #辅助码升级为：直接辅助和间接辅助两种类型，都是句中任意，不同点在于直接辅助是nire=你  而间接则需要/引导  ni/re=你 ，在这个基础上直接辅助支持拼音后任意位置数字声调参与，间接辅助声调在/引导前参与
-      #- 自然码提权                               #本文件末尾，有自然码和小鹤的可以用
-##########################以上格式受指令初始化控制，最好保持格式不变，如果发生变更请不要使用指令修改相关数据#####################################
-    
+      #- 模糊音
+      - wanxiang_algebra:/pro/小鹤双拼
+      - wanxiang_algebra:/pro/直接辅助
+      #- 自然码提权
+
+  # ============================================================
+  # 3. 键盘字符集：去掉反引号（留给自造词），补上 ‡（反查引导符）
+  # ============================================================
+  speller/alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA7890;*/\[]‡
+  speller/initials: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA;\[]
+  speller/auto_select: true
+  speller/auto_select_pattern: ^;\w+
+
+  # ============================================================
+  # 4. 开关：只追加自有项（上游 15 项由 __include 继承，勿重复定义）
+  # ============================================================
   switches:
-    - name: english_word   #中英单词
-      states: [ 中, 英 ]
-    - name: chaifen        #拆分滤镜
-      states: [ 隐, 拆 ]   
-    - name: pinyin         #拼音滤镜
-      states: [ 字, pīn ]
-    - name: charset_filter  #常用字滤镜
+    - name: ascii_mode
+      states: [ 中文, 英文 ]
+    - name: ascii_punct
+      states: [ ¥, $ ]
+    - name: full_shape
+      states: [ 半角, 全角 ]
+    - name: emoji
+      states: [ 🙃, 😄 ]
+    - name: english_chinese
+      states: [ 翻译关, 英译中 ]
+    - name: chinese_english
+      states: [ 关, 翻译 ]
+    - name: chaifen_switch
+      states: [ 拆分关, 拆分开 ]
+    - name: charset_filter
       states: [ 全, 常 ]
       reset: 1
+    - name: super_tips
+      states: [ off, tips ]
+    - options: [ user_predict_off, user_predict_reorder, user_predict_post ]
+      states: [ 关闭预测, 上下文调频, 弹出预测 ]
+    - options: [ raw_input, tone_display, full_pinyin ]
+      states: [ 原编码, 有声调, 无声调 ]
+    - options: [ comment_off, fuzhu_hint ]
+      states: [ 注关, 辅开 ]
+    - options: [ s2s, s2t, s2hk, s2tw ]
+      states: [ 简体, 通繁, 港繁, 臺繁 ]
+    - name: abbrev
+      states: [ 简码关, 简码开 ]
+      reset: 1
+    - name: char_priority
+      states: [ 词组先, 单字先 ]
+    - name: english
+      states: [ 英文关, 英文开 ]
+      reset: 1
+    - name: prediction
+      states: [ 预测关, 预测开 ]
+      reset: 1
+    - name: chaifen
+      states: [ 隐, 拆 ]
+    - name: pinyin
+      states: [ 字, pīn ]
+    - name: yin
+      states: [ 关, 音码 ]
     - name: sentence
       states: [ 关, 虎句 ]
       reset: 0
@@ -27,141 +79,139 @@ patch:
     - name: char
       states: [ 关, 虎单 ]
       reset: 0
-    - name: yin
-      states: [ 关, 音码 ]
-      reset: 1
     - name: completion
       states: [ 关, 提示 ]
-    - name: super_tips
-      states: [ off, tips ]
-    - name: tone_display
-      states: [ 关, 句pīn ] 
-    - options: [ comment_off, fuzhu_hint]  #拼音辅助码滤镜
-      states: [ 注关, 辅开]
-    - name: chaifen_switch               #开启后在候选的注释里面实时显示辅助码的拆分提醒优先级高于普通辅助提醒，不开启则采用系统配置，快捷键配套ctrl+c,影响的是comment_format，归属：super_comment.lua
-      states: [ 拆分关, 拆分开 ]
-    - name: ascii_punct    #中英标点
-      states: [ ¥, $ ]
-    - name: full_shape
-      states: [ 半角, 全角 ]
-    - options: [ s2s, s2t, s2hk, s2tw ]
-      states: [ 简体, 通繁, 港繁, 臺繁 ]
-    - name: emoji
-      states: [ 🙃, 😄 ]
     - name: udpf_switch
-      states: [ 关, U编]
-    - name: chinese_english
-      states: [ 关, 翻译 ]
-  
-  # 输入引擎
+      states: [ 关, U编 ]
+    - options: [ chongma_on, chongma_off, tishi_off ]
+      states: [ 重码开, 重码关, 提示关 ]
+      reset: 2
 
-  engine/processors/@before0: lua_processor@*quick_symbol_text2  #重复上屏
+  # ============================================================
+  # 5. 引擎挂载
+  #    18.4.2 列表长度变了（translators 16→17，filters 10→15）
+  #    所以 filters 改为整表重写；translators 用 @beforeN（已核对位次）
+  # ============================================================
+  engine/processors/@before1: lua_processor@*quick_symbol_text2   # 重复上屏，紧跟 force_upper_aux
   engine/segmentors/@before4: affix_segmentor@yin_add_user
+
   engine/translators/@before1: lua_translator@*switch_translator
   engine/translators/@before6: lua_translator@*set_schema_pro
   engine/translators/@before11: lua_translator@*new_statistics
-  engine/translators/+: 
-    - lua_translator@*wj                     #文件管理
+  engine/translators/+:
+    - lua_translator@*wj
     - table_translator@tiger_en
     - script_translator@yin_add_user
-    - history_translator@historyDM           # 重复上屏 电脑
-    - history_translator@historyDM3          # 重复上屏 电脑3
-    - history_translator@historySJ           # 重复上屏 手机
-  engine/filters/@before6: lua_filter@*db
-  engine/filters/@before7: lua_filter@*temporary_word
-  engine/filters/+:
+    - history_translator@historyDM
+    - history_translator@historyDM3
+    - history_translator@historySJ
+
+  # filters 整表重写：上游 18.4.2 的 15 项 + 自有 8 项，uniquifier 收尾
+  # ⚠ 上游以后新增 filter 时，需把新项补进这张表
+  engine/filters:
+    - lua_filter@*wanxiang.charset_filter
+    - lua_filter@*wanxiang.super_lookup
+    - lua_filter@*wanxiang.custom_phrase
+    - lua_filter@*wanxiang.user_predict*F
+    - lua_filter@*wanxiang.auto_phrase
+    - lua_filter@*db
+    - lua_filter@*wanxiang.super_comment_preedit
+    - lua_filter@*temporary_word
+    - simplifier@s2t
+    - simplifier@s2hk
+    - simplifier@s2tw
+    - simplifier@emoji
+    - lua_filter@*wanxiang.super_replacer
+    - lua_filter@*wanxiang.super_english*F
+    - lua_filter@*wanxiang.super_filter
+    - lua_filter@*wanxiang.super_sequence*F
     - lua_filter@*read
     - lua_filter@*auto_commit
     - lua_filter@*chaifen
     - lua_filter@*unicode_display
     - lua_filter@*switch_filter
     - uniquifier
-    
-  super_processor:
-    limit_repeated: false
 
-  charset/@0/addlist/+: ["勹丶𠂇丨丿扌亻辶讠刂囗阝屮凵厶𠂉㐄耂氵龵肀宀灬彐纟冂冖廾疋丬衤忄牜彡攵朩卩礻冫夂亠爫糸廴㠯罒匚艹禸疒钅壴犭乛亾饣虍卌丌攴頁㡀釒侖車艸の乀亅兎円曱甴鬥𠄏"]
+  # ============================================================
+  # 6. 上游行为微调
+  # ============================================================
+  super_processor:
+    limit_repeated: false      # 18.4.2 的 lua 显式兼容 false
+
+  # 字符集补字：18.4.2 把 charset 段改名为 charset_filter（list 结构）
+  charset_filter/@0/addlist/+: ["勹丶𠂇丨丿扌亻辶讠刂囗阝屮凵厶𠂉㐄耂氵龵肀宀灬彐纟冂冖廾疋丬衤忄牜彡攵朩卩礻冫夂亠爫糸廴㠯罒匚艹禸疒钅壴犭乛亾饣虍卌丌攴頁㡀釒侖車艸の乀亅兎円曱甴鬥𠄏"]
 
   recognizer/patterns/+:
       yin_add_user: "^[A-Za-z']*`$|^'[A-Za-z']*$"
-      add_user_dict: "^`[A-Za-z']*$"   # 虎码自造词
+      add_user_dict: "^`[A-Za-z']*$"
       semicolon: ";;"
       wj: "^/wj.*$"
-    
+
   punctuator:
     digit_separators: ":,."
     __include: new_symbols:/symbol_table
     half_shape/+:
       ';' : [ ：, ； ]
-  
-  key_binder/bindings/+: 
-    - { when: has_menu, accept: semicolon, send: 2 } #分号用于次选，微软、搜狗双拼不可启用
-    - { when: has_menu, accept: "Control+m", toggle: english_word } #通过快捷键Control+m开关英文
-    - { when: has_menu, accept: "Control+q", toggle: yin } #通过快捷键Control+q开关音码
-    - { when: has_menu, accept: "Control+y", toggle: pinyin } #通过快捷键Control+y显示注音
-    - { when: has_menu, accept: "Control+z", toggle: chaifen } #通过快捷键Control+z开关拆分
-    - { when: has_menu, accept: "Control+r", toggle: completion } #通过快捷键Control+r开关输入长度为3时的completion
-    - { when: has_menu, accept: "Control+a", toggle: sentence } #使用快捷键Control+a开关虎句
-    - { when: has_menu, accept: "Control+s", toggle: word } #通过快捷键Control+s开关虎词
-    - { when: has_menu, accept: "Control+d", toggle: char } #通过快捷键Control+d开关虎单
-  
-  speller/alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA7890;*/\[]
-  speller/initials: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA;\[]
-  speller/auto_select: true
-  speller/auto_select_pattern: ^;\w+
-  
+
+  key_binder/bindings/+:
+    - { when: has_menu, accept: semicolon, send: 2 }
+    - { when: has_menu, accept: "Control+m", toggle: english }
+    - { when: has_menu, accept: "Control+q", toggle: yin }
+    - { when: has_menu, accept: "Control+y", toggle: pinyin }
+    - { when: has_menu, accept: "Control+z", toggle: chaifen }
+    - { when: has_menu, accept: "Control+r", toggle: completion }
+    - { when: has_menu, accept: "Control+a", toggle: sentence }
+    - { when: has_menu, accept: "Control+s", toggle: word }
+    - { when: has_menu, accept: "Control+d", toggle: char }
+
   historySJ:
     input: z
     size: 3
     initial_quality: 99
-
   historyDM:
     input: "["
     size: 99
     initial_quality: 0
-
   historyDM3:
     input: "]"
     size: 99
     initial_quality: 0
-    
+
   wanxiang_reverse:
   wanxiang_lookup:
-    key: "‡"   
+    key: "‡"
 
   wx_english:
     __patch: wanxiang_pro.schema.yaml:/wanxiang_english
 
-  # 虎码造词制造
   add_user_dict:
     tag: add_user_dict
     dictionary: tiger
     prism: wxh
     initial_quality: -1
     user_dict: zc
-    enable_completion: true # 提前显示尚未输入完整码的字〔仅 table_translator 有效〕
+    enable_completion: true
     enable_user_dict: true
     spelling_hints: 50
-    enable_auto_phrase: true    # lua造词功能，在custom开启，相关功能位于super_comment_preedit，开启后：模型能造的句子不造词，现有的词不造词，只造词库没有的，选词可造词
+    enable_auto_phrase: true
     comment_format:
     prefix: "`"
     tips: "〔虎〕"
 
-  # 拼音反查('前缀或`后缀)
   yin_add_user:
     tag: yin_add_user
     dictionary: wanxiang_pro
     initial_quality: -1
     user_dict: zc
-    enable_completion: true # 提前显示尚未输入完整码的字〔仅 table_translator 有效〕
+    enable_completion: true
     enable_user_dict: true
     spelling_hints: 50
-    enable_auto_phrase: true    # lua造词功能，在custom开启，相关功能位于super_comment_preedit，开启后：模型能造的句子不造词，现有的词不造词，只造词库没有的，选词可造词
+    enable_auto_phrase: true
     comment_format:
     prefix: "'"
     suffix: "`"
     tips: "〔音〕"
-    
+
   sentence:
     dictionary: tiger
     prism: wxh
@@ -178,6 +228,6 @@ patch:
     dictionary: tigress
     user_dict: custom_phrase/user
     db_class: stabledb
-    enable_completion: false # 补全提示
-    enable_sentence: false   
+    enable_completion: false
+    enable_sentence: false
     initial_quality: 9999

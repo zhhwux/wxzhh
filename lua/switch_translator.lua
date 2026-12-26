@@ -158,7 +158,7 @@ local sources = {
         -- [手段] table_translator + 源级filter排除wanxiang_pro
         -- [外部] wanxiang_pro自有通道
         name = "wx_english",
-        option = "english_word",
+        option = "english",
         type = "table_translator",
         tag = "",
         max_candidates = 100,
