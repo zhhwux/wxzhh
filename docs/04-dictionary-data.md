@@ -6,33 +6,36 @@
 
 ## 1. 数据资产总表
 
-| 资产 | 路径 | 大小 | 用途 | 使用者 |
+| 资产 | 路径 | 大小（约） | 用途 | 使用者 |
 |------|------|------|------|--------|
-| 主词库 | [tiger.dict.yaml](../tiger.dict.yaml) | 1 KB | 聚合虎码字表 + 简词 + 万象 zuci | `translator` (tiger) |
-| 官虎字词 | [tigress.dict.yaml](../tigress.dict.yaml) | 1.4 MB | 字/词方案词典，带 encoder | `char_word`、tigress |
-| 8105 字表 | [cn_dicts_tiger/8105.dict.yaml](../cn_dicts_tiger/8105.dict.yaml) | 146 KB | 8105 通用字 + 重码标记 | 被 tiger.dict 引用 |
-| 简词库 | [cn_dicts_tiger/tigress_ci.dict.yaml](../cn_dicts_tiger/tigress_ci.dict.yaml) | 1.1 MB | `/` 引导句中简词 | tiger.dict |
-| 简词库(详细) | [cn_dicts_tiger/tigress/tigress_ci.dict.yaml](../cn_dicts_tiger/tigress/tigress_ci.dict.yaml) | 2.6 MB | 同上，含 encoder | tigress.dict |
-| 简易简词 | [cn_dicts_tiger/tigress/tigress_simp_ci.dict.yaml](../cn_dicts_tiger/tigress/tigress_simp_ci.dict.yaml) | 60 KB | 精简简词 | tigress.dict |
-| 作者词 | [cn_dicts_tiger/tigress/author.dict.yaml](../cn_dicts_tiger/tigress/author.dict.yaml) | 164 B | 个人词 | tigress.dict |
-| 拆字反查库 | [tiger_lookup.dict.yaml](../tiger_lookup.dict.yaml) | 2.8 MB | 字 → 〔部首拆分·编码〕 | `chaifen` |
-| 中英混合 | [tiger_en.dict.yaml](../tiger_en.dict.yaml) | 18 KB | 中英混排词 | `tiger_en` |
-| 拼音词库 | [wanxiang_pro.dict.yaml](../wanxiang_pro.dict.yaml) | 1 KB | 聚合万象拼音词库 | `yin_engine`、`wanxiang_pro` |
-| 快符 | [custom_phrase/kf.dict.yaml](../custom_phrase/kf.dict.yaml) | 2 KB | `;x` 快符 | tigress.dict |
-| 符号表 | [new_symbols.yaml](../new_symbols.yaml) | 30 KB | 全类符号 | punctuator |
-| 拼写片段 | [wxh_algebra.yaml](../wxh_algebra.yaml) | 7 KB | 可复用 algebra | 指令写入 |
-| 重码替换 | [lua/chongma_tiger.txt](../lua/chongma_tiger.txt) / `chongma_wubi.txt` | — | 重码词 → 更优词 | `db` |
-| 注音词库 | [lua/zhuyin.txt](../lua/zhuyin.txt) | — | 词 → 拼音串 | `db`(zhuyin) |
-| 注音字库 | [lua/zhuyin_zi.txt](../lua/zhuyin_zi.txt) | — | 字 → 拼音 | `db`(zhuyin) |
-| 虎码码表 | [lua/tiger_code_table.lua](../lua/tiger_code_table.lua) | 8501 行 | 字 → 虎码 | `temporary_word` |
-| 五笔码表 | [lua/wubi_code_table.lua](../lua/wubi_code_table.lua) | 8109 行 | 字 → 五笔 | `temporary_word` |
-| 拼音 OpenCC | [opencc/pinyin.json](../opencc/pinyin.json) | 368 B | 汉字 → 拼音显示 | 9jianhu/simplifier |
-| 虎拆 OpenCC | [opencc/hu_cf.json](../opencc/hu_cf.json) | 235 B | 虎码拆分转换 | 拆分显示 |
-| 拼音字典 | [opencc/PYCharacters.txt](../opencc/PYCharacters.txt)、`PYPhrases.txt` | 0.7/1.0 MB | 拼音 OpenCC 词表 | pinyin.json |
-| 虎拆字典 | [opencc/hu_cf.txt](../opencc/hu_cf.txt) | 2.8 MB | 拆分转换词表 | hu_cf.json |
-| 同文主题 | [万象虎.trime.yaml](../万象虎.trime.yaml) | 196 KB | Trime 主题 + 键盘 | 同文输入法 |
-| 按键音 | [sound/abc.sound.yaml](../sound/abc.sound.yaml) + `sound/字母/*.mp3` | 648 KB | 字母朗读按键音 | 同文 |
-| 背景占位 | [backgrounds/放入"background.png"…txt](../backgrounds) | — | 主题背景说明 | 主题 |
+| 主词库 | [tiger.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger.dict.yaml) | 717 B | 聚合虎码字表 + 简词 + 万象 zuci | `translator` (tiger) |
+| 官虎字词 | [tigress.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tigress.dict.yaml) | 1.4 MB | 字/词方案词典，带 encoder | `char_word`、tigress |
+| 8105 字表 | [tiger_dicts/8105.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_dicts/8105.dict.yaml) | 146 KB | 8105 通用字 + 重码标记 | 被 tiger.dict 引用 |
+| 简词库 | [tiger_dicts/tigress_ci.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_dicts/tigress_ci.dict.yaml) | 1.1 MB | `/` 引导句中简词 | tiger.dict |
+| 简词库（详细） | [tiger_dicts/tigress/tigress_ci.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_dicts/tigress/tigress_ci.dict.yaml) | 2.6 MB | 同上，含 encoder | tigress.dict |
+| 简易简词 | [tiger_dicts/tigress/tigress_simp_ci.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_dicts/tigress/tigress_simp_ci.dict.yaml) | 60 KB | 精简简词 | tigress.dict |
+| 作者词 | [tiger_dicts/tigress/author.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_dicts/tigress/author.dict.yaml) | 164 B | 个人词 | tigress.dict |
+| 组句词表（9 个） | [zuci/](https://github.com/zhhwux/wxzhh/tree/main/zuci) | 39 MiB | `text + weight` 无编码词表，由 `tiger_dicts` 提供编码 | tiger.dict |
+| 拼音及补充词库 | [dicts/](https://github.com/zhhwux/wxzhh/tree/main/dicts) | 38 MiB | 已入库 `cn&en`、`cuoyin`、`lianxiang.pro`、`renming`、`shici.pro`、`wuzhong`；其他依赖由上游补齐 | `wanxiang_pro` / 按需启用 |
+| 拆字反查库 | [tiger_lookup.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_lookup.dict.yaml) | 2.8 MB | 字 → 〔部首拆分·编码〕 | `chaifen` |
+| 中英混合 | [tiger_en.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_en.dict.yaml) | 18 KB | 中英混排词 | `tiger_en` |
+| 拼音词库 | [wanxiang_pro.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/wanxiang_pro.dict.yaml) | 1.6 KB | 聚合万象拼音词库 | `yin_engine`、`wanxiang_pro` |
+| 快符 | [custom_phrase/kf.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/custom_phrase/kf.dict.yaml) | 2 KB | `;x` 快符 | tigress.dict |
+| 动态候选 | [custom_phrase.txt](https://github.com/zhhwux/wxzhh/blob/main/custom_phrase.txt) | 1.2 KB | 时间占位、重复、转义等动态候选格式 | `custom_phrase` |
+| 符号表 | [new_symbols.yaml](https://github.com/zhhwux/wxzhh/blob/main/new_symbols.yaml) | 30 KB | 全类符号 | punctuator |
+| 拼写片段 | [wxh_algebra.yaml](https://github.com/zhhwux/wxzhh/blob/main/wxh_algebra.yaml) | 7 KB | 可复用 algebra | 指令写入 |
+| 重码替换 | [lua/chongma_tiger.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/chongma_tiger.txt) / [lua/chongma_wubi.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/chongma_wubi.txt) | — | 重码词 → 更优词 | `db` |
+| 注音词库 | [lua/zhuyin.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/zhuyin.txt) | — | 词 → 拼音串 | `db`(zhuyin) |
+| 注音字库 | [lua/zhuyin_zi.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/zhuyin_zi.txt) | — | 字 → 拼音 | `db`(zhuyin) |
+| 虎码码表 | [lua/tiger_code_table.lua](https://github.com/zhhwux/wxzhh/blob/main/lua/tiger_code_table.lua) | 8501 行 | 字 → 虎码 | `temporary_word` |
+| 五笔码表 | [lua/wubi_code_table.lua](https://github.com/zhhwux/wxzhh/blob/main/lua/wubi_code_table.lua) | 8109 行 | 字 → 五笔 | `temporary_word` |
+| 拼音 OpenCC | [opencc/pinyin.json](https://github.com/zhhwux/wxzhh/blob/main/opencc/pinyin.json) | 368 B | 汉字 → 拼音显示 | 9jianhu/simplifier |
+| 拼音字典 | [opencc/PYCharacters.txt](https://github.com/zhhwux/wxzhh/blob/main/opencc/PYCharacters.txt)、[opencc/PYPhrases.txt](https://github.com/zhhwux/wxzhh/blob/main/opencc/PYPhrases.txt) | 0.7/1.0 MB | 拼音 OpenCC 词表 | pinyin.json |
+| Android 字符集数据 | [sdcard/android/rime/lua/data/charset.reverse.bin](https://github.com/zhhwux/wxzhh/blob/main/sdcard/android/rime/lua/data/charset.reverse.bin) | 552 KiB | 随 Android 用户目录预置的二进制数据 | Android 端 |
+| 同文主题 | [万象虎.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/万象虎.trime.yaml) | 196 KiB | Trime 主题 + 键盘；背景配色「万象虎 / 简明」 | 同文输入法 |
+| 同文主题变体 | [custom/万象虎_中文.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/custom/万象虎_中文.trime.yaml)、[custom/旧_万象虎.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/custom/旧_万象虎.trime.yaml) | 142/211 KiB | 中文主题与旧版主题配置 | 同文输入法 |
+| 按键音 | [soundeffect/](https://github.com/zhhwux/wxzhh/tree/main/soundeffect)（`abc.sound.yaml` + `字母/*.mp3`） | 648 KiB | 字母朗读按键音 | 同文 |
+| 背景占位 | [backgrounds/](https://github.com/zhhwux/wxzhh/tree/main/backgrounds) | — | 主题背景说明 | 主题 |
 
 ---
 
@@ -66,7 +69,7 @@ import_tables:
   - zuci/shici.pro         # 诗词
   - zuci/diming.pro        # 地名
 ```
-> 注意：`tiger_dicts/*`、`zuci/*` 大多**不在本仓库**，来自基础工程。本仓库提供 `cn_dicts_tiger/`，合并时映射为 `tiger_dicts/`（见 [06](06-deployment.md)）。
+> `cn_dicts_tiger/` 已正式改名并以 [tiger_dicts/](https://github.com/zhhwux/wxzhh/tree/main/tiger_dicts) 入库，部署时保持原名，不再需要再次改名。[zuci/](https://github.com/zhhwux/wxzhh/tree/main/zuci) 的 9 个词表也已全部入库：`ext`、`moegirl`、`jichu.pro`、`lianxiang.pro`、`duoyin.pro`、`shici.pro`、`diming.pro`、`wuzhong.pro`、`renming`。它们是 `text + weight` 的无编码组句词表，由 `tiger_dicts` 提供编码，**不是不参与出词的死文件**。当前 `tiger.dict.yaml` 启用其中 7 个，`wuzhong.pro` 保留注释示例，`renming` 已入库但未在此聚合（部署关系见 [06](06-deployment.md)）。
 
 ### 2.2 `tigress.dict.yaml`（官虎字词，带 encoder）
 ```yaml
@@ -93,7 +96,7 @@ import_tables:
 ...
 ```
 - 编码前的 `￣` 标记表示**该字存在重码**（同名不同字共码）。
-- `tiger.schema.yaml` 的 algebra `xform/[-￣]//` 会把它去掉；`switch_filter.lua` 也会清理注释中的 `￣`。
+- 当前 `tiger.schema.yaml` 的 S2@ algebra 分别通过 `xform/￣//` 和 `xform/-//` 清洗重码标记；`switch_filter.lua` 也会清理注释中的 `￣`。
 
 ### 2.4 `tiger_lookup.dict.yaml`（拆字反查）
 ```yaml
@@ -103,20 +106,23 @@ sort: original
 ```
 格式：`字 \t 〔部首拆分·编码〕`。被 `chaifen.lua` 通过 `ReverseLookup("tiger_lookup")` 查询，用于候选的拆分注释。
 
-### 2.5 `wanxiang_pro.dict.yaml`（拼音，聚合外部）
+### 2.5 [wanxiang_pro.dict.yaml](https://github.com/zhhwux/wxzhh/blob/main/wanxiang_pro.dict.yaml)（拼音，聚合补丁层与上游）
 ```yaml
 import_tables:
   - dicts/zi.pro
   - dicts/jichu.pro
-  - dicts/lianxiang.pro
   - dicts/cuoyin.pro
   - dicts/duoyin.pro
-  - dicts/shici.pro
   - dicts/diming.pro
+  - dicts/mingren.pro
+  - dicts/yiren.pro
+  - dicts/lianxiang.pro     # 拼音专用带码版
+  - dicts/shici.pro         # 拼音专用带码版
   - zuci/ext
   - zuci/moegirl
 ```
-均为**外部基础工程**词库。本仓库只提供聚合声明。
+- 拼音方案必须使用 `dicts/` 的**带码版**，尤其是 `lianxiang.pro`、`shici.pro`；不能改用 `zuci/` 的无编码同名词表。
+- 补丁层已提供 `dicts/lianxiang.pro`、`dicts/shici.pro`、`zuci/ext`、`zuci/moegirl` 等文件；补丁层未包含的 `dicts/*.pro` 路径仍由上游提供。注意 `dicts/cuoyin.pro` 与已入库的 `dicts/cuoyin.dict.yaml` 不是同一路径，完整包仍需合入上游文件，不能再表述为“词库均不在仓库”。
 
 ### 2.6 `custom_phrase/kf.dict.yaml`（快符）
 ```yaml
@@ -126,13 +132,24 @@ columns: [ text, code, weight ]
 ？	;w
 （	;e
 ```
-即输入 `;q` 上屏 `：`，`:w` → `？` 等。`;` 引导的编码在 `speller.auto_select_pattern: ^;\w+` 下**候选唯一自动上屏**。
+即输入 `;q` 上屏 `：`，`;w` → `？` 等。`;` 引导的编码在 `speller.auto_select_pattern: ^;\w+` 下**候选唯一自动上屏**。
+
+### 2.7 [custom_phrase.txt](https://github.com/zhhwux/wxzhh/blob/main/custom_phrase.txt)（动态候选格式化）
+
+根目录的 `custom_phrase.txt` 说明并示范了动态候选格式：
+
+- 时间占位：如 `\T`（时辰）、`\K`（刻）、`\Y-\m-\d`（年月日），另有 12/24 小时制、星期、时区等占位符。
+- 数量重复：`字符\数字`，如 `哈\2` 输出“哈哈”。
+- 基础转义：`\n` 换行、`\s` 空格、`\t` 制表符。
+- 原样区块：`[[...]]` 内不转义，例如 `[[\Y]]` 输出字面量 `\Y`。
+
+文件还给出 `csck` 等编码示例，并提示可通过 `lua/data/other.txt` 等外部文件引入孪生候选。
 
 ---
 
 ## 3. 重码替换表 `chongma_*.txt`
 
-[chongma_tiger.txt](../lua/chongma_tiger.txt) 由 `db.lua` 的 `collision_dict` 解析：
+[chongma_tiger.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/chongma_tiger.txt) 由 `db.lua` 的 `collision_dict` 解析：
 
 ```
 来源词→目标词1 目标词2
@@ -153,8 +170,8 @@ columns: [ text, code, weight ]
 
 | 文件 | 格式 | 例句 |
 |------|------|------|
-| [lua/zhuyin.txt](../lua/zhuyin.txt) | `词\t拼音1,拼音2,…` | `阿斗\tā,dǒu` |
-| [lua/zhuyin_zi.txt](../lua/zhuyin_zi.txt) | `字\t拼音` | `阿\tā` |
+| [lua/zhuyin.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/zhuyin.txt) | `词\t拼音1,拼音2,…` | `阿斗\tā,dǒu` |
+| [lua/zhuyin_zi.txt](https://github.com/zhhwux/wxzhh/blob/main/lua/zhuyin_zi.txt) | `字\t拼音` | `阿\tā` |
 
 `db.lua` 的 `zhuyin` 子模块用途：
 1. 优先用 `ReverseLookup("wanxiang_pro")` 查单字拼音；
@@ -184,7 +201,9 @@ return tiger_code_table
 
 ## 6. OpenCC 转换配置
 
-### 6.1 `opencc/pinyin.json`（拼音显示）
+[opencc/](https://github.com/zhhwux/wxzhh/tree/main/opencc) 当前只保留 `pinyin.json`、`PYCharacters.txt`、`PYPhrases.txt`；`hu_cf.json` 与 `hu_cf.txt` 已删除，不再部署虎拆 OpenCC 配置。
+
+### 6.1 [opencc/pinyin.json](https://github.com/zhhwux/wxzhh/blob/main/opencc/pinyin.json)（拼音显示）
 ```json
 {
   "name": "pinyin",
@@ -200,12 +219,6 @@ return tiger_code_table
 - 用 `PYPhrases.txt`（词组优先）+ `PYCharacters.txt`（单字兜底）把汉字转拼音，供「注音滤镜 / 拼音滤镜」显示。
 - 在 `9jianhu.schema.yaml` 的 `simplifier@pinyin` 与各方案 `pinyin` 开关中使用。
 
-### 6.2 `opencc/hu_cf.json`（虎拆转换）
-```json
-{ "name": "hu_cf", "conversion_chain": [{ "dict": { "type": "text", "file": "hu_cf.txt" } }] }
-```
-- 用 `hu_cf.txt`（2.8 MB）做虎码拆分相关转换（如把码转部首字形）。
-
 ---
 
 ## 7. 符号表 `new_symbols.yaml`
@@ -217,13 +230,13 @@ symbol_table:
   full_shape:
     ',' : { commit: ， }
     '<' : [ 《, 〈, «, ‹ ]
-    '''' : { pair: [ '‘', '’' ] }
     ...
   half_shape:
     ...
 ```
 - `punctuator.__include: new_symbols:/symbol_table` 引入后，输入对应符号键会产出「候选符号列表」（如按 `<` 出现《〈«‹）。
-- `pair` 表示成对符号（如引号自动配对）。
+- `pair` 表示成对符号（如双引号自动配对）。
+- 5.5 起已删除全角、半角两处单引号 `pair` 映射，避免标点处理器抢占手动分词键；成对单引号可改用 `/jz` 等入口。
 - 也被识别器 `punct: "^/([0-9]|10|[A-Za-z]+)$"` 用于「斜杠 + 名称」调取符号。
 
 ---
@@ -247,23 +260,25 @@ symbol_table:
 
 ## 9. 主题与音效（同文 / Trime）
 
-### 9.1 `万象虎.trime.yaml`
-同文输入法（Trime）的 **style / preset_keyboards / preset_color_schemes / preset_keys** 配置，约 196 KB，包含：
+### 9.1 [万象虎.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/万象虎.trime.yaml)
+同文输入法（Trime）的 **style / preset_keyboards / preset_color_schemes / preset_keys** 配置，约 196 KiB，包含：
 - 高度集中控制区（`conf.default_height`、`compact_height` 等）；
 - 26 键、9 键、18/15/14 键等**多种键盘布局**；
-- 多套配色方案（含「简纯-」主题的「简明」配色）；
+- 多套配色方案；背景配色说明为「**万象虎 / 简明**」；
 - `preset_keys`：回车、中英切换、符号、方向等行为绑定；
 - 背景图支持：在 `backgrounds/` 放 `background.png` 即生效。
 
-> 该文件只对**同文输入法**生效；桌面端 Rime 使用各自皮肤的 `*.custom.yaml`，本仓库未包含。
+另有 [custom/万象虎_中文.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/custom/万象虎_中文.trime.yaml) 与 [custom/旧_万象虎.trime.yaml](https://github.com/zhhwux/wxzhh/blob/main/custom/旧_万象虎.trime.yaml) 两个主题配置，可按需放入同文用户目录。
 
-### 9.2 `sound/`
+> 这些文件只对**同文输入法**生效；桌面端 Rime 使用各自皮肤的 `*.custom.yaml`，本仓库未包含。
+
+### 9.2 [soundeffect/](https://github.com/zhhwux/wxzhh/tree/main/soundeffect)
 ```
-sound/abc.sound.yaml        # 列出音效文件顺序
-sound/字母/字母A.mp3 … 字母Z.mp3
-sound/字母/哒1.mp3
+soundeffect/abc.sound.yaml        # 列出音效文件顺序
+soundeffect/字母/字母A.mp3 … 字母Z.mp3
+soundeffect/字母/哒1.mp3
 ```
-配合同文「虚拟键盘 → 按键效果 → 自定义按键音 → 选择 abc」使用，实现**字母朗读**按键音（见 [sound/自定义按键音.txt](../sound/自定义按键音.txt)）。
+`sound/` 已改名为 `soundeffect/`。配合同文「虚拟键盘 → 按键效果 → 自定义按键音 → 选择 abc」使用，实现**字母朗读**按键音（见 [soundeffect/自定义按键音.txt](https://github.com/zhhwux/wxzhh/blob/main/soundeffect/自定义按键音.txt)）。
 
 ---
 

@@ -1,257 +1,289 @@
 # 02 · 方案（Schema）配置详解
 
-本篇逐个说明仓库中的「方案定义文件」与「补丁文件」，解释每个字段的作用。所有行号以当前仓库为准。
+本篇说明仓库中的方案定义与补丁文件。分析基线为 GitHub `main` 的 `v5.9.4`；源码链接均指向该分支。
 
 文件清单：
 
 | 文件 | 类型 | 作用 |
 |------|------|------|
-| [default.yaml](../default.yaml) | 全局默认 | 方案清单、菜单、中西文切换、识别器、快捷键 |
-| [default.custom.yaml](../default.custom.yaml) | 全局补丁 | 调整启用方案 |
-| [tiger.schema.yaml](../tiger.schema.yaml) | 方案 | **万象虎**（默认主方案） |
-| [wanxiang_pro.custom.yaml](../wanxiang_pro.custom.yaml) | 方案补丁 | 虎系引擎管线追加（关键） |
-| [mets.schema.yaml](../mets.schema.yaml) | 方案 | 虎码二三整句 |
-| [xumn.schema.yaml](../xumn.schema.yaml) | 方案 | 虎码原码整句 |
-| [9jianhu.schema.yaml](../9jianhu.schema.yaml) | 方案 | 九键虎（自带完整 engine） |
-| [tigress.schema.yaml](../tigress.schema.yaml) | 方案 | 官虎字词（纯字词） |
-| [tiger_en.schema.yaml](../tiger_en.schema.yaml) | 方案 | 虎码中英混合翻译器 |
-| [tiger_lookup.schema.yaml](../tiger_lookup.schema.yaml) | 方案 | 反查拆分注释（仅词库，无 engine） |
-| [wxh_algebra.yaml](../wxh_algebra.yaml) | 片段 | 可复用的拼写运算代码块 |
-| [new_symbols.yaml](../new_symbols.yaml) | 数据 | 全类符号表 |
+| [default.yaml](https://github.com/zhhwux/wxzhh/blob/main/default.yaml) | 全局默认 | 方案清单、状态面板、中西文切换、快捷键 |
+| [default.custom.yaml](https://github.com/zhhwux/wxzhh/blob/main/default.custom.yaml) | 全局补丁 | 覆盖启用的方案清单 |
+| [tiger.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger.schema.yaml) | 方案 | **万象虎**主方案 |
+| [wanxiang_pro.custom.yaml](https://github.com/zhhwux/wxzhh/blob/main/wanxiang_pro.custom.yaml) | 方案补丁 | 虎系引擎挂载与上游行为覆盖 |
+| [mets.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/mets.schema.yaml) | 方案 | 虎码二三整句 |
+| [xumn.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/xumn.schema.yaml) | 方案 | 虎码原码整句 |
+| [9jianhu.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/9jianhu.schema.yaml) | 方案 | 九键虎 |
+| [tigress.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/tigress.schema.yaml) | 方案 | 官虎字词 |
+| [tiger_en.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_en.schema.yaml) | 方案 | 虎码中英混合翻译器 |
+| [tiger_lookup.schema.yaml](https://github.com/zhhwux/wxzhh/blob/main/tiger_lookup.schema.yaml) | 方案 | 拆分反查词典 |
+| [wxh_algebra.yaml](https://github.com/zhhwux/wxzhh/blob/main/wxh_algebra.yaml) | 片段 | 可复用拼写运算 |
+| [new_symbols.yaml](https://github.com/zhhwux/wxzhh/blob/main/new_symbols.yaml) | 数据 | 全类符号表 |
 
 ---
 
 ## 1. default.yaml —— 全局默认
 
-这是 Rime 的**顶层全局配置**，所有方案共享。
+### 1.1 方案清单与版本
 
-### 1.1 方案清单
 ```yaml
-config_version: '2024-08-05'
+config_version: 'LTS'
 schema_list:
-  - schema: tiger        # 虎码2-4任意码整句（默认）
-  - schema: wanxiang_pro # 拼音方案
-  - schema: mets         # 虎码23整句
-  - schema: xumn         # 虎码原码整句
-  - schema: 9jianhu      # 9键虎
+  - schema: tiger
+  - schema: wanxiang_pro
+  - schema: mets
+  - schema: xumn
+  - schema: 9jianhu
 ```
-`config_version` 必须**大于**共享目录同名文件的版本，本文件的修改才会生效。
 
-### 1.2 菜单与选单
+`default.custom.yaml` 仍随仓库提供，并会在加载补丁时覆盖这份清单（见本篇 §12）。
+
+### 1.2 菜单与万象状态面板
+
 ```yaml
 menu:
-  page_size: 6            # 每页 6 个候选（7890 用作声调）
+  page_size: 6
 switcher:
-  caption: 「方案选单」
-  hotkeys: [Control+grave]   # Ctrl+` 呼出
-  save_options: [ ascii_punct, traditionalization, s2t, ... ]  # 需跨会话记忆的开关
+  caption: 「万象状态面板」
+  hotkeys: [Control+grave]
   fold_options: true
+  abbreviate_options: true
+  option_list_separator: ' / '
 ```
-- `save_options` 列出了「方案选单里切换后会记住」的开关，这些开关**不能**设 `reset`。
 
-### 1.3 中西文切换（ascii_composer）
+`save_options` 用于记忆从状态面板切换的选项，包括简繁、全半角、emoji、用户预测、字符集、拆分提醒、声调、辅助码、英文和简码等。需要记忆的开关不能同时设置 `reset`。
+
+### 1.3 中西文切换
+
 ```yaml
 ascii_composer:
   good_old_caps_lock: true
   switch_key:
     Caps_Lock: clear
-    Shift_L: commit_code   # 半途按 Shift 先上屏编码再切英文
+    Shift_L: commit_code
     Shift_R: commit_code
-    Control_L/R: noop
+    Control_L: noop
+    Control_R: noop
 ```
 
-### 1.4 识别器（recognizer）
-全局识别 `email`、`url`、`underscore` 等模式，命中后该段不上屏（交由对应 tag 处理）。各方案可 `import_preset: default` 继承并追加自己的 pattern。
+半途按 Shift 会先上屏原始编码，再切换到英文。
 
-### 1.5 全局快捷键（key_binder）
-- `[` / `]`：以词定字（上屏当前词句首/末字）。
-- `Alt+←/→`：移动输入光标。
-- `-` / `=`：上下翻页。
-- `Control+Shift+1`：在最近两个方案间切换。
-- `Control+Shift+3`：中英标点；`Control+Shift+4`：简繁。
-- 小键盘 `KP_*` 映射到主键盘（便于金额大写等）。
+### 1.4 识别器与快捷键
+
+最新 `default.yaml` 的 `recognizer/patterns` 为空；具体识别规则由上游方案和各 schema 的 `recognizer` 补充，例如拼音反查、虎码造词、`;;` 和 `/wj`。
+
+保留的主要全局按键：
+
+- `-` / `=`：上下翻页；
+- `Control+Shift+1`（及等价的 `Control+Shift+exclam`）：在最近两个方案间切换；
+- `Control+k`：composing 时绑定到不存在的 `xxxxx` 开关，释放该键给万象调序；
+- `KP_0`～`KP_9`、小数点、四则运算和 `KP_Enter`：映射到主键盘。
+
+旧版写在全局默认里的 `Control+Shift+3/4`、`Alt+←/→`、全局 email/url pattern 已不在当前文件中，不应再按旧文档假设其存在。
 
 ---
 
-## 2. tiger.schema.yaml —— 万象虎（主方案）
+## 2. tiger.schema.yaml —— 万象虎主方案
 
 ```yaml
 __include: wanxiang_pro.schema.yaml:/
 ```
-第一行即「继承万象拼音全部配置」，随后只写虎码差异。
 
-### 2.1 方案元信息
+第一行继承上游万象拼音配置，再覆盖虎码差异。
+
+### 2.1 元信息
+
 ```yaml
 schema:
   schema_id: tiger
   name: 万象虎
-  dependencies: [ tiger_en, tiger_lookup, tigress ]
+  dependencies: [tiger_en, tiger_lookup, tigress]
 ```
-`dependencies` 让词库 / 反查能在部署时一并编译，供 `lua` 的 `ReverseLookup` 使用。
 
-### 2.2 开关（switches）
-用户可切换的功能状态，是整套交互的核心：
+`dependencies` 让相关词库在部署时一并编译，供翻译器和 `ReverseLookup` 使用。
 
-| name | states | 含义 |
-|------|--------|------|
-| `english_word` | 中 / 英 | 中英单词候选 |
-| `chaifen` | 隐 / 拆 | 拆分滤镜 |
-| `pinyin` | 字 / pīn | 拼音滤镜（注音） |
-| `charset_filter` | 全 / 常 | 常用字过滤（reset:1 默认开） |
-| `sentence` | 关 / 虎句 | 虎码整句（reset:1） |
-| `word` | 关 / 虎词 | 虎词（reset:1） |
-| `char` | 关 / 虎单 | 虎单（reset:1） |
-| `yin` | 关 / 音码 | 拼音混输 |
-| `completion` | 关 / 提示 | 3 码 completion |
-| `super_tips` | off / tips | 万象超级提示 |
-| `chongma_on/off` `tishi_off` | 重码开/关/提示关 | 重码替换三态 |
-| `tone_display` | 关 / 句pīn | 整句注音 |
-| `comment_off/fuzhu_hint` | 注关 / 辅开 | 拼音辅助码滤镜 |
-| `chaifen_switch` | 拆分关 / 开 | 候选实时拆分提醒 |
+### 2.2 开关：完整单表（25 项）
+
+5.9 起不能使用 `switches/+` 简单追加上游开关，否则可能重复定义并导致候选为空；当前采用完整单表。
+
+| 配置项 | 状态 | 含义 |
+|--------|------|------|
+| `ascii_mode` | 中文 / 英文 | 中西文模式 |
 | `ascii_punct` | ¥ / $ | 中英标点 |
 | `full_shape` | 半角 / 全角 | 全半角 |
-| `s2s/s2t/s2hk/s2tw` | 简/通繁/港繁/臺繁 | 简繁转换 |
 | `emoji` | 🙃 / 😄 | emoji |
-| `udpf_switch` | 关 / U编 | Unicode 显示 |
-| `chinese_english` | 关 / 翻译 | 中英翻译 |
+| `english_chinese` | 翻译关 / 英译中 | 英译中 |
+| `chinese_english` | 关 / 翻译 | 中译英 |
+| `chaifen_switch` | 拆分关 / 拆分开 | 上游实时拆分提醒 |
+| `charset_filter` | 全 / 常 | 字符集过滤，默认「常」 |
+| `super_tips` | off / tips | 超级提示 |
+| `user_predict_off / user_predict_reorder / user_predict_post` | 关闭预测 / 上下文调频 / 弹出预测 | 用户预测三态 |
+| `raw_input / tone_display / full_pinyin` | 原编码 / 有声调 / 无声调 | 编码与声调显示 |
+| `comment_off / fuzhu_hint` | 注关 / 辅开 | 辅助码注释 |
+| `s2s / s2t / s2hk / s2tw` | 简体 / 通繁 / 港繁 / 臺繁 | 简繁转换 |
+| `char_priority` | 词组先 / 单字先 | 字词优先级 |
+| `english` | 英文关 / 英文开 | 英文候选；替代旧 `english_word` |
+| `prediction` | 预测关 / 预测开 | 预测，默认开 |
+| `chaifen` | 隐 / 拆 | 拆分滤镜 |
+| `pinyin` | 字 / pīn | 注音滤镜 |
+| `yin` | 关 / 音码 | 拼音混输 |
+| `sentence` | 关 / 虎句 | 虎句，默认开 |
+| `word` | 关 / 虎词 | 虎词，默认开 |
+| `char` | 关 / 虎单 | 虎单，默认开 |
+| `completion` | 关 / 提示 | completion 提示 |
+| `udpf_switch` | 关 / U编 | Unicode 注释 |
+| `chongma_on / chongma_off / tishi_off` | 重码开 / 重码关 / 提示关 | 重码替换三态，默认提示关 |
+
+`wanxiang_pro.custom.yaml` 维护同源开关表，但拼音方案的虎句/虎词/虎单默认关闭，英文和 `abbrev` 等默认状态略有不同。
 
 ### 2.3 翻译器与词库参数
 
 ```yaml
-translator:            # 整句翻译器
+translator:
   dictionary: tiger
   prism: wxh
-  enable_user_dict: false      # 关闭自动调频
+  enable_user_dict: false
   enable_completion: false
   initial_quality: 99
 
-yin_engine:            # 拼音混输引擎
+yin_engine:
   dictionary: wanxiang_pro
 
-user_dict_set:         # 「虎码造词」使用词汇入口
+user_dict_set:
   dictionary: tiger
   prism: wxh
   initial_quality: 0
-  core_word_length: 4          # 按段学词 + 相邻段拼接
+  core_word_length: 4
   max_word_length: 7
+  spelling_hints: 50
   enable_user_dict: true
   user_dict: custom_phrase/zaoci
   db_class: tabledb
 
-add_user_dict:         # 「虎码造词」制造词汇入口
-  user_dict: custom_phrase/zaoci
-
-tiger_en:              # 中英混合表
+tiger_en:
   dictionary: tiger_en
   db_class: stabledb
   initial_quality: 2
 
-char_word:             # 虎单/虎词（官虎字词）
+char_word:
   dictionary: tigress
   user_dict: custom_phrase/user
   db_class: stabledb
-  initial_quality: 9999        # 置顶
-  four_auto_commit: true       # 4码唯一自动上屏
-  four_auto_clear: false       # 4码空码自动清屏
-  five_commit_four: true       # 5码顶屏
+  initial_quality: 9999
+  user_dict_initial_quality: -2
+  dictionary_initial_quality: 2
+  four_auto_commit: true
+  four_auto_clear: false
+  five_commit_four: true
 
 enum:
-  chaifen: all                 # char|all 只显示单字拆分|完全拆分
-  jianci: 1230                 # 1230|1234 四字以上造词取码规则
+  chaifen: all       # char=仅单字，all=完全拆分
+  jianci: 1230       # 1230=前三字+末字，1234=前四字
 ```
 
-> 注意 `custom_phrase`、`chengyu`、`wanxiang_english`、`wanxiang_mixedcode` 被**显式清空**（`dictionary: ""`），表示虎码方案不启用这些翻译器，避免与拼音冲突。
+`custom_phrase`、`chengyu`、`wanxiang_english`、`wanxiang_mixedcode` 被显式清空，避免与虎码专用通道重复。
 
-### 2.4 拼写与分词（speller）
+### 2.4 speller 与 S2@ 拼写流水线
+
 ```yaml
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA7890;*/\[]
-  initials: ...;\[\]          # 仅作始码的键（排除 ` 使单个反引号可上屏）
-  delimiter: " '"             # 空格分隔 + 单引号手动分词
+  delimiter: " '"
   auto_select: true
-  auto_select_pattern: ^;\w+  # ; 引导的唯一候选自动上屏
-  algebra:                    # 拼写运算（编码变换规则）
-    - xform/[-￣]//                    # 去掉重码标记
-    - derive/^(\w)(\w),(\w)(\w)$/$1$2/   # 纯双拼
-    - derive/.../$1$2$3/                 # 双拼+1位辅助码
-    - derive/.../$1$2$3$4/               # 双拼+2位辅助码
-    - derive/[a-z](.*)/*$1/              # 通配符 * 派生
-    ...
+  auto_select_pattern: ^;\w+
 ```
-`algebra` 是 Rime 的**拼写运算 DSL**：`xform` 转换、`derive` 派生、`xlit` 字符替换、`abbrev` 简写……这里主要用于：
-1. 清洗编码中的重码标记 `￣`、`-`；
-2. 把「双拼+辅助码」的逗号结构展开成多种合法编码；
-3. 用 `*` 生成通配符编码（忘记拆分时可用）。
+
+5.5 起主方案的 `algebra` 重写为 `S2@` 流水线：
+
+1. **派生大写通道**：`derive/^(.*)$/S2@$1/` 为每条编码生成 `S2@` 分支；
+2. **大写通道截断**：遇到 `-` 时截去其后内容；
+3. **全局清洗**：删除重码标记 `￣` 和 `-`；
+4. **大写通道收尾**：清理逗号和 `0`，用 `\U` 转大写，删除无效 `S2@` 残留；
+5. **小写通道生成**：从 `双拼,辅助码` 派生前 2 码、前 3 码，并把完整四码末尾转为 `/`。
+
+这条流水线同时服务于普通小写输入和 `force_upper_aux` 的唯一大写编码。`mets`、`xumn`、`9jianhu` 仍有各自的通配符派生规则；不要再把旧版主方案的四条 `*` derive 当作当前实现。
+
+### 2.5 候选凝固与上游规则遮蔽
+
+```yaml
+force_upper_aux:
+  hotkey: "Tab"
+
+super_replacer:
+  rules/@4/option: _en_abbrev_off
+```
+
+- 将上游候选凝固热键从 `F1` 改为手机也可用的 `Tab`；
+- 把上游无条件启用的英文简码规则指向不存在的开关 `_en_abbrev_off`，避免英文简码挤占虎码候选位。
 
 ---
 
-## 3. wanxiang_pro.custom.yaml —— 虎系管线追加（关键）
+## 3. wanxiang_pro.custom.yaml —— 管线与行为补丁
 
-这是**理解万象虎如何扩展引擎**的核心文件。它通过 `patch:` 对 `wanxiang_pro` 追加工件。
+### 3.1 双拼和辅助码
 
-### 3.1 拼写运算补丁
 ```yaml
 patch:
+  force_upper_aux/hotkey: "Tab"
   speller/algebra:
     __patch:
-      - wanxiang_algebra:/pro/小鹤双拼   # 默认双拼类型
-      - wanxiang_algebra:/pro/直接辅助    # 辅助码类型
+      - wanxiang_algebra:/pro/小鹤双拼
+      - wanxiang_algebra:/pro/直接辅助
 ```
-这两项引用基础工程的 `wanxiang_algebra`，是「运行时可被 `/flypy`、`/zrm` 等指令改写」的对象（见 `set_schema_pro.lua`）。文件里那条长注释 `##########以上格式受指令初始化控制##########` 是 `set_schema_pro.lua` 改写文件时的分隔标记，**不要随意改动**。
 
-### 3.2 引擎组件追加
-见 [01-整体架构 §3.1](01-architecture.md#31-虎系方案tiger--mets--xumn--9jianhu)。它在 `processors / segmentors / translators / filters` 四个阶段插入虎码所需组件。
+`set_schema_pro.lua` 的双拼/辅助码指令会改写这些目标。旧版文件中的长 marker 注释已随 5.9 配置重排移除；脚本仍保留无 marker 时的回退写入逻辑，手动修改后应检查 YAML 结构。
 
-### 3.3 其它补丁
+### 3.2 引擎挂载
+
+- `quick_symbol_text2`：`processors/@before1`；
+- `switch_translator`：`translators/@before1`；
+- `set_schema_pro`：`translators/@before6`；
+- `new_statistics`：`translators/@before11`；
+- `filters`：整表重写，见 [01-整体架构 §3.1](01-architecture.md#31-主方案与拼音方案)。
+
+### 3.3 键盘字符集与反查
+
+```yaml
+speller/alphabet: ...7890;*/\[]‡
+wanxiang_lookup:
+  key: "‡"
+```
+
+`‡` 同时加入 alphabet 和反查配置后才会真正生效。反引号仍不放入 alphabet，保留给自造词。
+
+### 3.4 其它补丁
+
 ```yaml
 punctuator:
   digit_separators: ":,."
-  __include: new_symbols:/symbol_table   # 引入全类符号
-  half_shape/+: { ';': [：, ；] }         # 半角分号映射
+  __include: new_symbols:/symbol_table
+  half_shape/+:
+    ';': [：, ；]
 
 recognizer/patterns/+:
-  yin_add_user: "^[A-Za-z']*`$|^'[A-Za-z']*$"   # 拼音反查
-  add_user_dict: "^`[A-Za-z']*$"                # 虎码自造词
+  yin_add_user: "^[A-Za-z']*`$|^'[A-Za-z']*$"
+  add_user_dict: "^`[A-Za-z']*$"
   semicolon: ";;"
-  wj: "^/wj.*$"                                 # 文件管理
+  wj: "^/wj.*$"
 
-key_binder/bindings/+:   # 虎码专属快捷键
-  - { accept: semicolon, send: 2, when: has_menu }          # 分号次选
-  - { accept: "Control+m", toggle: english_word }           # 中英
-  - { accept: "Control+q", toggle: yin }                    # 音码
-  - { accept: "Control+y", toggle: pinyin }                 # 注音
-  - { accept: "Control+z", toggle: chaifen }                # 拆分
-  - { accept: "Control+r", toggle: completion }             # 提示
-  - { accept: "Control+a", toggle: sentence }               # 虎句
-  - { accept: "Control+s", toggle: word }                   # 虎词
-  - { accept: "Control+d", toggle: char }                   # 虎单
-
-historySJ: { input: z, size: 3, initial_quality: 99 }       # 重复上屏（手机）
-historyDM: { input: "[", size: 99, initial_quality: 0 }     # 重复上屏（电脑）
-historyDM3: { input: "]", size: 99, initial_quality: 0 }
-
-add_user_dict:   # 虎码造词：` 前缀
-  prefix: "`"
-  tips: "〔虎〕"
-  user_dict: zc
-  enable_auto_phrase: true
-
-yin_add_user:    # 拼音反查：' 前缀 或 ` 后缀
-  prefix: "'"
-  suffix: "`"
-  tips: "〔音〕"
-  enable_auto_phrase: true
-
-sentence:        # 虎句
-  dictionary: tiger
-  prism: wxh
-  user_dict: custom_phrase/zaoci
-  db_class: stabledb
-  enable_sentence: true
-  initial_quality: 99
-  comment_format:
-    - xform/~[A-Za-z]*//   # 去掉内部拼音标记
+key_binder/bindings/+:
+  - { when: has_menu, accept: semicolon, send: 2 }
+  - { when: has_menu, accept: "Control+m", toggle: english }
+  - { when: has_menu, accept: "Control+q", toggle: yin }
+  - { when: has_menu, accept: "Control+y", toggle: pinyin }
+  - { when: has_menu, accept: "Control+z", toggle: chaifen }
+  - { when: has_menu, accept: "Control+r", toggle: completion }
+  - { when: has_menu, accept: "Control+a", toggle: sentence }
+  - { when: has_menu, accept: "Control+s", toggle: word }
+  - { when: has_menu, accept: "Control+d", toggle: char }
 ```
+
+此外还定义：
+
+- `historySJ`（`z`）、`historyDM`（`[`）、`historyDM3`（`]`）；
+- `add_user_dict`：反引号前缀，提示 `〔虎〕`；
+- `yin_add_user`：单引号前缀或反引号后缀，提示 `〔音〕`；
+- `sentence`：`tiger` 词库、`wxh` prism、启用整句；
+- `charset_filter/@0/addlist/+`：补充生僻部件。旧路径 `charset/@0/addlist` 已失效。
 
 ---
 
@@ -260,19 +292,11 @@ sentence:        # 虎句
 ```yaml
 __include: tiger.schema:/
 schema: { schema_id: mets, name: 虎码二三整句 }
-
-translator:  { dictionary: tiger, prism: mets, ... }
-add_user_dict: { prism: mets }
-user_dict_set: { prism: mets }
-sentence:      { prism: mets }
-
-speller:
-  algebra:
-    - xform/[,-0]//      # 去掉重码标记与辅助码
-    - xform/￣.*$//
-    - derive/[a-z](.*)/*$1/ ...   # 通配符
 ```
-**核心差异**：`prism: mets` + 专门的 algebra。编码规则为「1–2 根字 2 码，3–n 根字 3 码」（见文件首行注释），通过不同的 prism（码表投影）实现，词库仍是 `tiger`。
+
+`translator/add_user_dict/user_dict_set/sentence` 均改用 `prism: mets`。编码规则为「1–2 根字 2 码，3–n 根字 3 码」，词库仍为 `tiger`。
+
+其 algebra 使用 `xform/[,-0]//`、`xform/￣.*$//` 和 `*` 派生规则，与主方案的 S2@ 流水线不同。
 
 ---
 
@@ -281,98 +305,87 @@ speller:
 ```yaml
 __include: tiger.schema:/
 schema: { schema_id: xumn, name: 虎码原码整句 }
-
-speller:
-  alphabet: ...7890_;*/\'[]   # 增加 _ 与 '
-  delimiter: " _"              # 分词符改为下划线
-  algebra:
-    - xform/[,￣0]//
-    - xform/-.*$//
-    - derive/...                # 通配符
 ```
-**核心差异**：编码规则「最短首选编码，1 码字后加 `'` 后缀」，分词符 `_`，prism `xumn`。
+
+- `prism: xumn`；
+- alphabet 增加 `_` 和 `'`；
+- `delimiter: " _"`，手动分词符改为下划线；
+- 编码规则为最短首选编码，1 码字后加 `'` 后缀；
+- algebra 清洗 `,￣0`、`-`，并保留通配符派生。
 
 ---
 
 ## 6. 9jianhu.schema.yaml —— 九键虎
 
-与其它虎系方案不同，它**自带完整 `engine`**（不继承万象管线），并重写了开关（去掉虎句/虎词/音码等，只保留拆分、拼音、中英、全角、U编）。
+自带完整 `engine`，开关只保留中英、拆分、拼音、中英标点、全半角和 U 编。
 
-### 6.1 九键拼写运算（重点）
-`speller/algebra` 分两段：
+九键 algebra 分两类：
 
-1. **无重码的九键方案**：把 26 键编码映射到 9 个键位（T9），并用 `xform`/`derive` 区分「选择位」与「编码位」，保证任意码长都有候选；
-2. **适配九键布局**：把 `[abc]→a`、`[def]→d` … `[qw]→q`，使**字母键盘与九键键盘可同时使用**（`derive` 兼容原键盘）。
+1. 用选择位字母 `Q/A/D/G/J/M/P/T/X` 区分九键组合，处理四码、三码及更长编码；
+2. 将 `[abc]→a`、`[def]→d` … `[qw]→q`，使字母键盘与九键布局兼容。
 
-```yaml
-- xform/[abc]/a/
-- xform/[def]/d/
-...
-- xform/[qw]/q/     # 与传统九宫格不同：1 键映射到 q/w
-- derive/[a-z](.*)/*$1/   # 通配符
-```
 拼音滤镜使用 `opencc/pinyin.json`，`show_in_comment: true`。
-
-### 6.2 引擎组件
-见 [01 §3.2](01-architecture.md#32-九键虎9jianhu)。
 
 ---
 
 ## 7. tigress.schema.yaml —— 官虎字词
 
-纯字词方案（`enable_sentence: false`），`initial_quality: 9999`。自带完整 engine，并在 `translators` 中挂载：
-- `set_schema_pro`（/zrm 等拼音类型切换）
-- `shijian`（时间日期）、`unicode`、`super_calculator`
-- `yin_add_user`（音码造词）
-- `historyDM / DM3 / SJ`（重复上屏）
+纯字词方案（`enable_sentence: false`），`initial_quality: 9999`，自带完整 engine。挂载：
 
-`recognizer` 中 `import_preset: default` 继承全局，并追加 `punct`、`yin_add_user`、`calculator(^V)`、`unicode(^U)` 等。
+- `set_schema_pro`；
+- 时间、Unicode、计算器等上游翻译器；
+- `yin_add_user`；
+- `historyDM / historyDM3 / historySJ`；
+- `db`、`chaifen`、`unicode_display` 等过滤器。
 
-`speller` 中 `auto_clear: max_length`、`max_code_length: 4`，`auto_select_pattern: ^;\w+|^\w{4}$`（可加四码上屏）。
+`speller` 中 `auto_clear: max_length`、`max_code_length: 4`，`auto_select_pattern` 支持快符与四码唯一上屏。
 
 ---
 
 ## 8. tiger_en.schema.yaml —— 中英混合翻译器
 
-`table_translator` 专用方案，词库 `tiger_en`。`speller/algebra` 通过 `__include: 虎` + `__patch: AZtoaz` 定义：
-- `虎`：剥离拼音声调、处理 `ü/ue` 等；
-- `AZtoaz`：派生大小写（`derive/A/a/` … `derive/Z/z/`）。
-
-被 `tiger` 通过 `table_translator@tiger_en` 引用为「中英混合词」来源。
+`table_translator` 专用方案，词库 `tiger_en`。拼写运算由 `虎` 与 `AZtoaz` 两个片段组成，处理拼音清洗、英文大小写派生，被主补丁中的 `table_translator@tiger_en` 使用。
 
 ---
 
 ## 9. tiger_lookup.schema.yaml —— 拆分反查
 
-结构极简，只有：
-```yaml
-schema: { schema_id: tiger_lookup, name: 反查拆分注释滤镜 }
-translator: { dictionary: tiger_lookup }
-```
-它**没有 engine**，仅用于让 `tiger_lookup.dict.yaml` 参与部署编译，从而被 `chaifen.lua` 的 `ReverseLookup("tiger_lookup")` 查询（字 → 部首拆分）。
+只有方案元信息和 `translator.dictionary: tiger_lookup`，没有独立 engine。其作用是确保反查词典参与部署，供 `chaifen.lua` 的 `ReverseLookup("tiger_lookup")` 查询。
 
 ---
 
 ## 10. wxh_algebra.yaml —— 可复用拼写片段
 
-集中定义若干**具名拼写运算块**，供 `set_schema_pro.lua` 写入 `*.custom.yaml` 时引用：
-
 | 块名 | 作用 |
 |------|------|
-| `万象虎` | 双拼 + 辅助码的逗号展开 |
-| `虎码二三整句` | 去 `,-0` / `￣` |
-| `虎码原码整句` | 去 `,￣0` / `-` |
-| `九键虎` | 完整九键映射（与 9jianhu.schema 一致） |
-| `万象五笔` | 五笔兼容 + 万能 z |
-| `通配符` | `*` 派生规则 |
-| `18jian/15jian/14jian` | 键位压缩（`xlit` 重映射） |
+| `万象虎` | 双拼与辅助码展开（供指令写入，不等同于当前主 schema 的 S2@ 内联实现） |
+| `虎码二三整句` | 清洗 `,-0` / `￣` |
+| `虎码原码整句` | 清洗 `,￣0` / `-` |
+| `九键虎` | 九键映射 |
+| `万象五笔` | 五笔兼容与万能 z |
+| `通配符` | `*` 派生 |
+| `18jian/15jian/14jian` | 键位压缩 |
 | `9jian` | 拼音九宫格数字映射 |
 
-这些块正是「`/shiba`、`/shiwu`、`/shisi` 按键映射切换指令」和「`/wxh`、`/mets`、`/xumn`、`/kjzb` 整句规则切换指令」写入文件时引用的目标。
+`set_schema_pro.lua` 的 `/wxh`、`/mets`、`/xumn`、`/kjzb`、`/shiba` 等指令会引用这些块。
 
 ---
 
-## 11. default.custom.yaml —— 全局补丁
+## 11. new_symbols.yaml —— 符号表
+
+通过 `punctuator.__include: new_symbols:/symbol_table` 引入，定义全角/半角符号、候选符号列表和成对符号。
+
+5.5 起删除全角与半角两处：
+
+```yaml
+'''' : { pair: [ '‘', '’' ] }
+```
+
+这样单引号不会被标点处理器抢占，可连续用于手动分词；代价是不再直接由该键产生成对单引号。
+
+---
+
+## 12. default.custom.yaml —— 方案清单补丁
 
 ```yaml
 patch:
@@ -381,9 +394,10 @@ patch:
     - {schema: wanxiang_pro}
     - {schema: mets}
     - {schema: xumn}
-    #- {schema: 9jianhu}   # 默认未启用九键
+    #- {schema: 9jianhu}
 ```
-用户可通过取消注释来启用/禁用方案。它是**用户可自由修改而不被更新覆盖**的口子（README 6.22 有说明）。
+
+虽然 `default.yaml` 列出了九键虎，但此补丁在生效时会覆盖清单并默认排除九键虎；需要九键时取消注释。补丁优先级高于 `default.yaml`，升级前应备份自己的 custom 文件。
 
 ---
 
